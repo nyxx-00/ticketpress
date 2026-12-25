@@ -67,7 +67,7 @@ h1::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right
 </style>
 </head>
 <body>
-<header><h1>Ticketalbum</h1><a href="ticketpress">Neues Ticket</a><button id="lang"></button><button id="toggle">Auswertung</button><button id="print">Auswahl drucken / als PDF</button></header>
+<header><h1>Ticketalbum</h1><a href="ticketpress">Neues Ticket</a><a href="ticketsettings">Einstellungen</a><button id="toggle">Auswertung</button><button id="print">Auswahl drucken / als PDF</button></header>
 <nav>
 <input type="search" id="search" placeholder="Film, Datum oder Platz suchen" aria-label="Suchen">
 <select id="year" aria-label="Nach Jahr filtern"></select>
@@ -85,15 +85,13 @@ h1::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right
 <script>
 // Sprache
 let LANG='de';try{LANG=localStorage.getItem('lang')||'de'}catch{}
-const EN={"Wie war’s? Mit wem warst du dort?":"How was it? Who did you go with?","Speichern":"Save","Abbrechen":"Cancel","Notiz hinzufügen":"Add note","Notiz bearbeiten":"Edit note", "Notiz & Kino":"Note & cinema","Notiz (z. B. mit wem)":"Note (e.g. who with)","Kino":"Cinema","Regie":"Directors","Schauspiel":"Actors","Kinos":"Cinemas","Bestbewertet":"Top rated", "Ticketalbum": "Ticket album", "Neues Ticket": "New ticket", "Auswertung": "Statistics", "Zum Album": "Back to album", "Auswahl drucken / als PDF": "Print selection / PDF", "Film, Datum oder Platz suchen": "Search film, date or seat", "Suchen": "Search", "Nach Jahr filtern": "Filter by year", "Sortieren": "Sort", "Neueste zuerst": "Newest first", "Älteste zuerst": "Oldest first", "Film A bis Z": "Film A to Z", "Noch keine Tickets. Erstelle eins und tippe auf „Ins Album“.": "No tickets yet. Create one and tap “Add to album”.", "Kein Ticket passt zur Suche.": "No ticket matches your search.", "Löschen": "Delete", "Alle Jahre": "All years", "Herunterladen": "Download", "Bitte zuerst Tickets durch langes Drücken auswählen.": "Long-press tickets to select them first.", "Ticket lange drücken zum Auswählen": "Long-press a ticket to select it", "Wird berechnet …": "Calculating …", "Noch keine vergangenen Kinobesuche.": "No past cinema visits yet.", "Filme und Laufzeiten": "Films and runtimes", "nicht gefunden": "not found", "von Hand eingetragen": "entered manually", "Min.": "min", "Platz": "Seat"};
+const EN={"Einstellungen":"Settings", "Wie war’s? Mit wem warst du dort?":"How was it? Who did you go with?","Speichern":"Save","Abbrechen":"Cancel","Notiz hinzufügen":"Add note","Notiz bearbeiten":"Edit note", "Notiz & Kino":"Note & cinema","Notiz (z. B. mit wem)":"Note (e.g. who with)","Kino":"Cinema","Regie":"Directors","Schauspiel":"Actors","Kinos":"Cinemas","Bestbewertet":"Top rated", "Ticketalbum": "Ticket album", "Neues Ticket": "New ticket", "Auswertung": "Statistics", "Zum Album": "Back to album", "Auswahl drucken / als PDF": "Print selection / PDF", "Film, Datum oder Platz suchen": "Search film, date or seat", "Suchen": "Search", "Nach Jahr filtern": "Filter by year", "Sortieren": "Sort", "Neueste zuerst": "Newest first", "Älteste zuerst": "Oldest first", "Film A bis Z": "Film A to Z", "Noch keine Tickets. Erstelle eins und tippe auf „Ins Album“.": "No tickets yet. Create one and tap “Add to album”.", "Kein Ticket passt zur Suche.": "No ticket matches your search.", "Löschen": "Delete", "Alle Jahre": "All years", "Herunterladen": "Download", "Bitte zuerst Tickets durch langes Drücken auswählen.": "Long-press tickets to select them first.", "Ticket lange drücken zum Auswählen": "Long-press a ticket to select it", "Wird berechnet …": "Calculating …", "Noch keine vergangenen Kinobesuche.": "No past cinema visits yet.", "Filme und Laufzeiten": "Films and runtimes", "nicht gefunden": "not found", "von Hand eingetragen": "entered manually", "Min.": "min", "Platz": "Seat"};
 const T=s=>LANG==='en'&&EN[s]||s;
 document.documentElement.lang=LANG;
 const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
 for(let n;n=walk.nextNode();){const k=n.nodeValue.trim();if(k&&T(k)!==k)n.nodeValue=n.nodeValue.replace(k,T(k))}
 for(const e of document.querySelectorAll('[placeholder],[aria-label],input[value]'))for(const a of ['placeholder','aria-label','value'])if(e.hasAttribute(a))e.setAttribute(a,T(e.getAttribute(a)));
 document.title=T(document.title);
-document.getElementById('lang').textContent=LANG==='en'?'Deutsch':'English';
-document.getElementById('lang').onclick=()=>{try{localStorage.setItem('lang',LANG==='en'?'de':'en')}catch{}location.reload()};
 
 const $=id=>document.getElementById(id), url=n=>'tickets/'+encodeURIComponent(n);
 const el=(tag,props)=>Object.assign(document.createElement(tag),props);

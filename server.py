@@ -123,7 +123,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(302)
             self.send_header("Location", "/ticketalbum" if "album" in self.path else "/ticketpress")
             return self.end_headers()
-        page = {"/ticketpress": "index.html", "/ticketalbum": "album.html"}.get(self.path)
+        page = {"/ticketpress": "index.html", "/ticketalbum": "album.html", "/ticketsettings": "index.html"}.get(self.path)
         if page:
             return self.send(200, (BASE / page).read_bytes(), "text/html; charset=utf-8")
         if self.path == "/icon.png":
