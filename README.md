@@ -1,6 +1,6 @@
 # Ticketpress
 
-Design your own printable movie tickets and collect them in an album. The user interface is in German.
+Design your own printable movie tickets and collect them in an album. The user interface is in German and English.
 
 ## Features
 - Ticket designer (55 × 160 mm) with poster, title logo, seat and your own QR code
