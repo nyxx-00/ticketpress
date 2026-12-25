@@ -107,7 +107,7 @@ function ranking(title,rows){
   for(const [name,n] of rows){const bar=el('div',{className:'bar'});bar.style.width=n/max*100+'%';card.append(el('p',{textContent:`${name} · ${n}`}),bar)}
   return card;
 }
-const top=values=>[...values.reduce((m,x)=>x?m.set(x,(m.get(x)||0)+1):m,new Map())].sort((a,b)=>b[1]-a[1]).slice(0,5);
+const topFive=values=>[...values.reduce((m,x)=>x?m.set(x,(m.get(x)||0)+1):m,new Map())].sort((a,b)=>b[1]-a[1]).slice(0,5);
 // Dateiname: "2026-12-24 Platz 06 Filmtitel.png"
 function parse(n){
   const name=n.replace(/\.png$/,''), m=name.match(/^(\d{4})-(\d\d)-(\d\d) Platz (\S+) ?(.*)$/);
@@ -181,7 +181,7 @@ const text=el('span'),time=el('div');text.append(el('b',{textContent:v.film}),el
     $('stats').append(card);
   }
   const rated=visits.filter(v=>v.rating).sort((a,b)=>b.rating-a.rating);
-  for(const [title,rows] of [['Genres',top(visits.flatMap(v=>v.genres||[]))],['Regie',top(visits.flatMap(v=>v.directors||[]))],['Schauspiel',top(visits.flatMap(v=>v.actors||[]))],['Kinos',top(visits.map(v=>v.cinema))],['Bestbewertet',rated.slice(0,5).map(v=>[v.film,v.rating])]])
+  for(const [title,rows] of [['Genres',topFive(visits.flatMap(v=>v.genres||[]))],['Regie',topFive(visits.flatMap(v=>v.directors||[]))],['Schauspiel',topFive(visits.flatMap(v=>v.actors||[]))],['Kinos',topFive(visits.map(v=>v.cinema))],['Bestbewertet',rated.slice(0,5).map(v=>[v.film,v.rating])]])
     if(rows.length)$('stats').append(ranking(T(title),rows));
   if(rated.length)$('stats').prepend(el('p',{textContent:`Ø ${(rated.reduce((s,v)=>s+v.rating,0)/rated.length).toFixed(1)} ★`}));
 }
