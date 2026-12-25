@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticketpress</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231f6b5a'/><path fill='white' d='M10 17h44v10a5 5 0 0 0 0 10v10H10V37a5 5 0 0 0 0-10z'/><path fill='%231f6b5a' d='M22 24l13 8-13 8z'/><path stroke='%231f6b5a' stroke-width='3' stroke-dasharray='4 3' d='M42 19v26'/></svg>">
+<style>
+:root{color-scheme:light dark;--bg:#e6e9e4;--fg:#17211f;--panel:#fafbf8;--line:#b8c0b9;--acc:#1f6b5a;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#151c1b;--fg:#e8eee9;--panel:#1f2927;--line:#40504c;--acc:#7fd0b8;--on:#10201b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif}
+main{display:flex;flex-wrap:wrap;gap:24px;max-width:960px;margin:auto;padding:20px}
+form{flex:1 1 320px;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+h1{grid-column:1/-1;margin:0;font-size:28px}
+label{display:grid;gap:3px;min-width:0}
+.w{grid-column:1/-1}
+input,button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px;width:100%}
+input[type=range]{padding:0;accent-color:var(--acc)}
+button{background:var(--acc);color:var(--on);border:0;cursor:pointer}
+aside{flex:0 1 300px;margin:auto}
+canvas{width:100%;display:block;filter:drop-shadow(0 8px 14px #0005)}
+#sheet{display:none}
+#hits{display:flex;gap:8px;overflow-x:auto}
+#hits button{flex:0 0 100px;padding:4px;font-size:12px}
+#hits img{width:100%;display:block;background:#0003}
+input,select,button{font:inherit;border-radius:12px;padding:10px 14px}
+input,select{background:Field;color:FieldText;border:1px solid #8886}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc);vertical-align:middle}
+input[type=range]{padding:0}
+input[type=file]::file-selector-button{font:inherit;border:0;border-radius:8px;padding:5px 10px;margin-right:8px;cursor:pointer}
+button{border:0;background:var(--acc);color:var(--on);font-weight:600;cursor:pointer;box-shadow:0 2px 6px #0003}
+button:hover{filter:brightness(1.12)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+form{background:var(--panel);padding:22px;border-radius:20px;box-shadow:0 6px 24px #0002}
+input,select{border-color:var(--line)}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+#hits button{background:var(--bg);color:var(--fg)}
+#hits img{border-radius:8px}
+@media screen and (max-width:600px){main{padding:12px}aside{flex-basis:200px}}
+a[href=ticketalbum]{padding:10px 14px;border-radius:12px;background:var(--acc);color:var(--on);font-weight:600;text-align:center;text-decoration:none;box-shadow:0 2px 6px #0003}
+@media print{
+@page{size:A4 landscape;margin:6mm}
+body{background:#fff}main{display:none}
+#sheet{display:flex;flex-wrap:wrap;gap:2mm}
+#sheet img{width:55mm;height:160mm;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+h1::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right:.35em;vertical-align:-.3em;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231f6b5a'/><path fill='white' d='M10 17h44v10a5 5 0 0 0 0 10v10H10V37a5 5 0 0 0 0-10z'/><path fill='%231f6b5a' d='M22 24l13 8-13 8z'/><path stroke='%231f6b5a' stroke-width='3' stroke-dasharray='4 3' d='M42 19v26'/></svg>") center/contain no-repeat}
+</style>
+</head>
+<body>
+<main>
+<form id="f">
+<h1>Ticketpress</h1>
+<label class="w">Film bei TMDB suchen<input id="q" type="search" placeholder="Titel eingeben, dann Enter"></label>
+<div class="w" id="hits"></div>
+<details class="w"><summary>TMDB-API-Schlüssel</summary>
+<label>Schlüssel oder Read Access Token<input type="password" id="key" autocomplete="off"></label>
+<button type="button" id="savekey">Schlüssel speichern</button>
+<p id="keystate"></p></details>
+<label class="w">Filmbibliothek<select id="lib"></select></label>
+<label class="w">Filmtitel<input id="title" value="Mein Film"></label>
+<label class="w">Titel-Logo (optional, ersetzt den Text)<input type="file" id="logo" accept="image/*"></label>
+<label class="w"><span><input type="checkbox" id="nologo" style="width:auto"> Filmlogo ausblenden</span></label>
+<label class="w">Poster<input type="file" id="poster" accept="image/*"></label>
+<button type="button" id="save">Poster speichern</button>
+<button type="button" id="del">Aus Bibliothek löschen</button>
+<output class="w" id="msg"></output>
+<label>Zoom<input type="range" id="zoom" min="1" max="2.5" step="0.01" value="1"></label>
+<label>Bildausschnitt hoch/runter<input type="range" id="posy" min="0" max="1" step="0.01" value="0.5"></label>
+<label class="w">Studio-Logo unten (optional)<input type="file" id="studio" accept="image/*"></label>
+<label class="w">QR-Code aus der Buchung (eine Datei, oder je Platz eine in Platzreihenfolge)<input type="file" id="qr" accept="image/*" multiple></label>
+<label>Datum<input type="date" id="date"></label>
+<label>Kino<input id="cinema" value="Mein Kino"></label>
+<label>Saal<input id="hall" value="04"></label>
+<label>Reihe<input id="row" value="05"></label>
+<label class="w">Plätze (mit Komma für mehrere Tickets)<input id="seats" value="06, 07"></label>
+<button type="button" id="print">Drucken / als PDF</button>
+<button type="button" id="png">Als PNG speichern</button>
+<button type="button" id="album">Ins Album</button>
+<a href="ticketalbum">Album öffnen</a>
+<output class="w" id="albummsg"></output>
+<small class="w">This product uses the TMDB API but is not endorsed or certified by TMDB.</small>
+</form>
+<aside><canvas id="c" width="650" height="1890"></canvas></aside>
+</main>
+<div id="sheet"></div>
+<script>
+const $=id=>document.getElementById(id), cv=$('c'), x=cv.getContext('2d'), img={}, blob={};
+const W=650,H=1890,DARK='#1c2422',FONT='Montserrat, "Segoe UI", system-ui, sans-serif';
+let codes=[];
+const seats=()=>$('seats').value.split(',').map(s=>s.trim()).filter(Boolean);
+
+function text(t,cx,y,size,max,color='#fff'){
+  x.fillStyle=color;x.textAlign='center';x.font=`700 ${size}px ${FONT}`;x.fillText(t,cx,y,max);
+}
+function box(bx,by,bw,bh,r){x.beginPath();x.roundRect(bx,by,bw,bh,r)}
+function contain(i,bx,by,bw,bh){
+  const s=Math.min(bw/i.width,bh/i.height);
+  x.drawImage(i,bx+(bw-i.width*s)/2,by+(bh-i.height*s)/2,i.width*s,i.height*s);
+}
+function draw(seat,k=0){
+  x.globalCompositeOperation='source-over';
+  x.fillStyle=DARK;x.fillRect(0,0,W,H);
+  if(img.poster){
+    const i=img.poster,s=Math.max(W/i.width,1480/i.height)*$('zoom').value;
+    x.save();box(0,0,W,1480,0);x.clip();
+    x.drawImage(i,(W-i.width*s)/2,(1480-i.height*s)*$('posy').value,i.width*s,i.height*s);
+    x.restore();
+  }
+  for(const [a,b,c,d] of [[0,540,.75,0],[1150,1480,0,1]]){
+    const g=x.createLinearGradient(0,a,0,b);
+    g.addColorStop(0,`rgba(28,36,34,${c})`);g.addColorStop(1,`rgba(28,36,34,${d})`);
+    x.fillStyle=g;x.fillRect(0,a,W,b-a);
+  }
+  x.strokeStyle='#fff';x.lineWidth=3;
+  box(30,30,230,70,14);x.stroke();box(280,30,340,70,14);x.stroke();
+  const d=$('date').value.split('-').reverse().join('.');
+  text(d,145,77,33,210);text($('cinema').value,450,77,33,310);
+  if($('nologo').checked){}else if(img.logo)contain(img.logo,40,243,570,220);
+  else text($('title').value.toUpperCase(),W/2,358,80,590);
+  if(img.studio)contain(img.studio,125,1360,400,100);
+  x.setLineDash([18,12]);x.beginPath();x.moveTo(30,1500);x.lineTo(620,1500);x.stroke();x.setLineDash([]);
+  x.fillStyle='#fff';box(45,1550,560,300,30);x.fill();
+  const q=codes.length===1?codes[0]:codes[k];
+  x.font=`700 42px ${FONT}`;const tw=Math.min(220,Math.max(...['Saal '+$('hall').value,'Reihe '+$('row').value,'Platz '+seat].map(t=>x.measureText(t).width))),qx=(W-310-tw)/2;
+  if(q){x.imageSmoothingEnabled=false;contain(q,qx,1565,270,270);x.imageSmoothingEnabled=true}
+  else text('QR-Code fehlt',qx+135,1710,30,260,'#000');
+  [['Saal',$('hall').value],['Reihe',$('row').value],['Platz',seat]].forEach(([l,v],i)=>{
+    text(l+' '+v,qx+310+tw/2,1650+i*65,42,220,'#000');
+  });
+  x.globalCompositeOperation='destination-out';
+  for(const cx of [0,W]){x.beginPath();x.arc(cx,1500,28,0,7);x.fill()}
+  x.globalCompositeOperation='source-over';
+}
+$('qr').onchange=async e=>{
+  codes=await Promise.all([...e.target.files].map(async f=>createImageBitmap(f)));
+  render();
+};
+const render=()=>draw(seats()[0]||'');
+
+for(const id of ['poster','logo','studio'])$(id).onchange=e=>{
+  const file=e.target.files[0];
+  if(!file){delete img[id];delete blob[id];return render()}
+  blob[id]=file;
+  const i=new Image();
+  i.onload=()=>{img[id]=i;URL.revokeObjectURL(i.src);render()};
+  i.src=URL.createObjectURL(file);
+};
+$('png').onclick=()=>{
+  for(const [k,s] of seats().entries()){
+    draw(s,k);
+    const a=document.createElement('a');
+    a.href=cv.toDataURL('image/png');a.download=`ticket-platz-${s}.png`;a.click();
+  }
+  render();
+};
+$('album').onclick=async()=>{
+  let ok=true;
+  for(const [k,s] of seats().slice(0,1).entries()){
+    draw(s,k);
+    const body=await new Promise(done=>cv.toBlob(done,'image/png'));
+    const title=`${$('date').value} Platz ${s} ${$('title').value}`.replace(/[^\p{L}\p{N}_ .,()&!'-]/gu,'');
+    const r=await fetch('tickets',{method:'POST',body,headers:{'Content-Type':'image/png','X-Title':encodeURIComponent(title)}});
+    ok=ok&&r.ok;
+  }
+  render();
+  $('albummsg').value=ok&&seats().length?'Im Album gespeichert.':'Nicht gespeichert.';
+};
+// Druckbogen wird auch bei Strg+P gefüllt
+function sheet(){
+  $('sheet').replaceChildren(...seats().map((s,k)=>{draw(s,k);const i=new Image();i.src=cv.toDataURL();return i}));
+  render();
+}
+window.onbeforeprint=sheet;
+$('print').onclick=async()=>{sheet();await Promise.all([...$('sheet').children].map(i=>i.decode()));print()};
+
+// Filmbibliothek
+const url=n=>'posters/'+encodeURIComponent(n), bare=n=>n.replace(/\.\w+$/,'');
+async function list(selected=''){
+  try{
+    const names=await (await fetch('posters')).json();
+    $('lib').replaceChildren(new Option('Film wählen …',''),...names.map(n=>new Option(bare(n),n)));
+    const hit=names.find(n=>bare(n)===selected);if(hit)$('lib').value=hit;
+  }catch{$('msg').value='Bibliothek nicht erreichbar. Läuft server.py?'}
+}
+async function use(kind,src){
+  delete img[kind];delete blob[kind];$(kind).value='';
+  if(!src)return;
+  const r=await fetch(src);if(!r.ok)return;
+  blob[kind]=await r.blob();img[kind]=await createImageBitmap(blob[kind]);
+}
+const setTitle=t=>{$('title').value=t;$('f').oninput()};
+$('lib').onchange=async()=>{
+  const n=$('lib').value;if(!n)return;
+  await use('poster',url(n));
+  await use('logo','logos/'+encodeURIComponent(bare(n))+'.png');
+  setTitle(bare(n));
+};
+$('save').onclick=async()=>{
+  const f=blob.poster, t=$('title').value.trim();
+  if(!f||!t){$('msg').value='Bitte zuerst Filmtitel eintragen und ein Poster hochladen.';return}
+  const r=await fetch('posters',{method:'POST',body:f,headers:{'Content-Type':f.type,'X-Title':encodeURIComponent(t)}});
+  if(r.ok&&blob.logo?.type==='image/png')await fetch('logos',{method:'POST',body:blob.logo,headers:{'Content-Type':'image/png','X-Title':encodeURIComponent(t)}});
+  $('msg').value=r.ok?'Film gespeichert.':'Nicht gespeichert: nur JPG, PNG oder WebP bis 15 MB.';
+  await list(t);
+};
+$('del').onclick=async()=>{
+  const n=$('lib').value;if(!n)return;
+  const r=await fetch(url(n),{method:'DELETE'});
+  $('msg').value=r.ok?'Film gelöscht.':'Löschen fehlgeschlagen.';
+  await list();
+};
+list();
+
+// TMDB-Suche
+const tm=(size,p)=>`tmdb/img?size=${size}&path=${encodeURIComponent(p)}`;
+async function get(src){
+  const r=await fetch(src);
+  if(!r.ok)throw $('msg').value='TMDB nicht erreichbar. Schlüssel und Internetverbindung prüfen.';
+  return r.json();
+}
+function tiles(items){
+  $('hits').replaceChildren(...items.map(([path,label,click])=>{
+    const b=document.createElement('button'),i=new Image();
+    b.type='button';b.onclick=click;i.alt=label;if(path)i.src=tm('w185',path);
+    b.append(i,label);return b;
+  }));
+}
+$('q').onkeydown=async e=>{
+  if(e.key!=='Enter')return;
+  e.preventDefault();
+  const {results}=await get('tmdb/search?q='+encodeURIComponent($('q').value));
+  $('msg').value=results.length?'Film antippen.':'Keine Treffer.';
+  tiles(results.slice(0,10).map(f=>[f.poster_path,`${f.title} (${(f.release_date||'').slice(0,4)})`,()=>posters(f)]));
+};
+async function posters(film){
+  const {posters,logos}=await get('tmdb/images?id='+film.id);
+  const logo=['de','en'].map(l=>logos.find(g=>g.iso_639_1===l&&g.file_path.endsWith('.png'))).find(Boolean);
+  $('msg').value=posters.length?'Poster antippen.':'Keine Poster vorhanden.';
+  tiles(posters.slice(0,30).map(p=>[p.file_path,p.iso_639_1||'ohne Text',async()=>{
+    await use('poster',tm('w780',p.file_path));
+    await use('logo',logo&&tm('w500',logo.file_path));
+    // Zeichen entfernen, die der Server nicht im Dateinamen erlaubt
+    setTitle(film.title.replace(/[^\p{L}\p{N}_ .,()&!'-]/gu,'').trim().slice(0,80));
+    $('save').click();
+  }]));
+}
+const keystate=async()=>$('keystate').textContent=await get('tmdb/key')?'Ein Schlüssel ist gespeichert.':'Noch kein Schlüssel gespeichert.';
+$('savekey').onclick=async()=>{
+  const r=await fetch('tmdb/key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify($('key').value)});
+  if(r.ok){$('key').value='';await keystate()}
+  else $('keystate').textContent=r.status===409?'Der Schlüssel ist über TMDB_API_KEY festgelegt.':'TMDB hat den Schlüssel nicht angenommen.';
+};
+keystate();
+
+// Texteingaben merken
+const KEEP=['title','cinema','date','hall','row','seats'];
+$('date').value=new Date().toLocaleDateString('sv');
+try{const s=JSON.parse(localStorage.getItem('ticket'))||{};for(const k of KEEP)if(s[k])$(k).value=s[k]}catch{}
+$('f').oninput=()=>{
+  render();
+  try{localStorage.setItem('ticket',JSON.stringify(Object.fromEntries(KEEP.map(k=>[k,$(k).value]))))}catch{}
+};
+render();
+</script>
+</body>
+</html>

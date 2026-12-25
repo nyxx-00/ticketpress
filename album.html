@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticketalbum</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231f6b5a'/><path fill='white' d='M10 17h44v10a5 5 0 0 0 0 10v10H10V37a5 5 0 0 0 0-10z'/><path fill='%231f6b5a' d='M22 24l13 8-13 8z'/><path stroke='%231f6b5a' stroke-width='3' stroke-dasharray='4 3' d='M42 19v26'/></svg>">
+<style>
+:root{color-scheme:light dark;--bg:#e6e9e4;--fg:#17211f;--acc:#1f6b5a;--on:#fff;--card:#fafbf8}
+@media(prefers-color-scheme:dark){:root{--bg:#151c1b;--fg:#e8eee9;--acc:#7fd0b8;--on:#10201b;--card:#1f2927}}
+body{margin:0;padding:20px;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+h1{margin:0;margin-right:auto}a{color:var(--acc)}
+button{font:inherit;padding:7px 12px;cursor:pointer}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:24px;margin-top:20px}
+figure{margin:0;display:grid;gap:6px;align-content:start}
+figure img{width:100%;filter:drop-shadow(0 5px 9px #0005)}
+#sheet{display:none}
+input,select,button{font:inherit;border-radius:12px;padding:10px 14px}
+input,select{background:Field;color:FieldText;border:1px solid #8886}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc);vertical-align:middle}
+input[type=range]{padding:0}
+input[type=file]::file-selector-button{font:inherit;border:0;border-radius:8px;padding:5px 10px;margin-right:8px;cursor:pointer}
+button{border:0;background:var(--acc);color:var(--on);font-weight:600;cursor:pointer;box-shadow:0 2px 6px #0003}
+button:hover{filter:brightness(1.12)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+nav input{flex:1 1 200px}
+header a{padding:10px 14px;border-radius:12px;background:var(--acc);color:var(--on);font-weight:600;text-decoration:none;box-shadow:0 2px 6px #0003}
+figure a{padding:10px 14px;border-radius:12px;background:var(--acc);color:var(--on);font-weight:600;text-align:center;text-decoration:none}
+figure{background:var(--card);padding:14px;border-radius:18px;box-shadow:0 4px 16px #0002}
+figure[hidden]{display:none}
+figure button{background:transparent;color:var(--fg);border:1px solid #8886;box-shadow:none}
+figure{display:flex;flex-direction:column}figure a{margin-top:auto}
+[hidden]{display:none!important}
+article{background:var(--card);padding:16px;border-radius:18px;margin-bottom:16px;box-shadow:0 4px 16px #0002}
+article h3{margin:0 0 8px}.bar{height:16px;border-radius:8px;background:var(--acc)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:8px}.row input{width:70px}
+dialog{border:0;padding:0;background:transparent}dialog img{max-height:90vh;max-width:90vw}dialog::backdrop{background:#000c}
+#grid img{cursor:zoom-in}
+@media screen and (max-width:600px){
+body{padding:12px}#grid{grid-template-columns:1fr;gap:10px}
+figure{display:grid;grid-template-columns:56px 1fr 1fr;gap:8px;padding:10px}
+figure img{grid-row:1/3}figure label{grid-column:2/4}
+figure a,figure button{margin:0;padding:6px;font-size:13px;align-self:end}
+}
+figure label{display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer}figure input[type=checkbox]{appearance:none;flex:none;width:26px;height:26px;margin:0;padding:0;border-radius:50%;border:2px solid var(--acc);display:grid;place-content:center;cursor:pointer}figure input[type=checkbox]:checked{background:var(--acc)}figure input[type=checkbox]:checked::after{content:"✓";color:var(--on);font-weight:700}figure:has(input:checked){outline:3px solid var(--acc)}
+summary{display:inline-block;cursor:pointer;list-style:none;padding:8px 16px;border-radius:12px;border:1px solid var(--acc);color:var(--acc);font-weight:600}summary::-webkit-details-marker{display:none}summary::after{content:" ▾"}details[open] summary::after{content:" ▴"}.row{background:var(--bg);padding:10px 14px;border-radius:14px}.row span{display:grid}.row small{opacity:.65}.row div{white-space:nowrap}.row input{width:64px;padding:6px 8px;text-align:right}.row i{font-style:normal;opacity:.65;margin-left:6px}
+@media print{
+@page{size:A4 landscape;margin:6mm}
+body{padding:0;background:#fff}header,nav,#grid,#msg{display:none}
+#sheet{display:flex;flex-wrap:wrap;gap:2mm}
+#sheet img{width:55mm;height:160mm;break-inside:avoid}
+}
+h1::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right:.35em;vertical-align:-.3em;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231f6b5a'/><path fill='white' d='M10 17h44v10a5 5 0 0 0 0 10v10H10V37a5 5 0 0 0 0-10z'/><path fill='%231f6b5a' d='M22 24l13 8-13 8z'/><path stroke='%231f6b5a' stroke-width='3' stroke-dasharray='4 3' d='M42 19v26'/></svg>") center/contain no-repeat}
+</style>
+</head>
+<body>
+<header><h1>Ticketalbum</h1><a href="ticketpress">Neues Ticket</a><button id="toggle">Auswertung</button><button id="print">Auswahl drucken / als PDF</button></header>
+<nav>
+<input type="search" id="search" placeholder="Film, Datum oder Platz suchen" aria-label="Suchen">
+<select id="year" aria-label="Nach Jahr filtern"></select>
+<select id="sort" aria-label="Sortieren"><option value="new">Neueste zuerst</option><option value="old">Älteste zuerst</option><option value="az">Film A bis Z</option></select>
+</nav>
+<p id="msg"></p>
+<section id="stats" hidden></section>
+<dialog id="big"><img alt="Ticket"></dialog>
+<div id="grid"></div>
+<div id="sheet"></div>
+<script>
+const $=id=>document.getElementById(id), url=n=>'tickets/'+encodeURIComponent(n);
+const el=(tag,props)=>Object.assign(document.createElement(tag),props);
+let items=[];
+// Dateiname: "2026-12-24 Platz 06 Filmtitel.png"
+function parse(n){
+  const name=n.replace(/\.png$/,''), m=name.match(/^(\d{4})-(\d\d)-(\d\d) Platz (\S+) ?(.*)$/);
+  return m?{n,date:m.slice(1,4).join('-'),film:m[5],label:`${m[5]}, ${m[3]}.${m[2]}.${m[1]}, Platz ${m[4]}`}:{n,date:'',film:name,label:name};
+}
+function show(){
+  const q=$('search').value.trim().toLowerCase(), year=$('year').value, sort=$('sort').value;
+  items.sort((a,b)=>sort==='az'?a.film.localeCompare(b.film,'de'):sort==='old'?a.date.localeCompare(b.date):b.date.localeCompare(a.date));
+  for(const t of items){
+    t.fig.hidden=!t.label.toLowerCase().includes(q)||(year!==''&&!t.date.startsWith(year));
+    $('grid').append(t.fig);
+  }
+  $('msg').textContent=!items.length?'Noch keine Tickets. Erstelle eins und tippe auf „Ins Album“.':items.every(t=>t.fig.hidden)?'Kein Ticket passt zur Suche.':'';
+}
+async function load(){
+  const names=await (await fetch('tickets')).json(), chosen=$('year').value;
+  items=names.map(n=>{
+    const t=parse(n), fig=el('figure'), label=el('label');
+    label.append(el('input',{type:'checkbox',value:n}),el('span',{textContent:t.film}));
+    const del=el('button',{textContent:'Löschen',onclick:async()=>{
+      if(confirm(`„${t.label}“ löschen?`)){await fetch(url(n),{method:'DELETE'});load()}
+    }});
+    fig.append(el('img',{src:url(n),alt:t.label,loading:'lazy',onclick:()=>{$('big').firstChild.src=url(n);$('big').showModal()}}),label,el('a',{href:url(n),download:n,textContent:'Herunterladen'}),del);
+    return {...t,fig};
+  });
+  const years=[...new Set(items.map(t=>t.date.slice(0,4)).filter(Boolean))].sort().reverse();
+  $('year').replaceChildren(new Option('Alle Jahre',''),...years.map(y=>new Option(y,y)));
+  if(years.includes(chosen))$('year').value=chosen;
+  $('grid').replaceChildren();
+  show();
+}
+$('search').oninput=$('year').onchange=$('sort').onchange=show;
+$('print').onclick=async()=>{
+  const imgs=[...document.querySelectorAll('#grid figure:not([hidden]) input:checked')].map(c=>el('img',{src:url(c.value)}));
+  if(!imgs.length){$('msg').textContent='Bitte zuerst Tickets ankreuzen.';return}
+  $('sheet').replaceChildren(...imgs);
+  await Promise.all(imgs.map(i=>i.decode()));
+  print();
+};
+load();
+$('big').onclick=()=>$('big').close();
+
+// Auswertung
+const dur=m=>`${Math.floor(m/60)} h ${m%60} min`;
+const sum=list=>list.reduce((s,v)=>s+(v.minutes||0),0);
+async function stats(){
+  $('stats').replaceChildren(el('p',{textContent:'Wird berechnet …'}));
+  const visits=await (await fetch('stats')).json();
+  const years=Map.groupBy?Map.groupBy(visits,v=>v.date.slice(0,4)):visits.reduce((m,v)=>m.set(v.date.slice(0,4),[...(m.get(v.date.slice(0,4))||[]),v]),new Map());
+  const max=Math.max(1,...[...years.values()].map(sum));
+  $('stats').replaceChildren(el('h2',{textContent:visits.length?`Insgesamt ${dur(sum(visits))} im Kino`:'Noch keine vergangenen Kinobesuche.'}));
+  for(const [year,list] of years){
+    const total=sum(list), known=list.filter(v=>v.minutes), longest=known.reduce((a,v)=>!a||v.minutes>a.minutes?v:a,null);
+    const card=el('article'), bar=el('div',{className:'bar'}), more=el('details');
+    bar.style.width=total/max*100+'%';
+    card.append(el('h3',{textContent:`${year}: ${dur(total)}`}),bar,el('p',{textContent:`${list.length} Besuche`+(known.length?`, im Schnitt ${dur(Math.round(total/known.length))}, längster Film: ${longest.film}`:'')}),more);
+    more.append(el('summary',{textContent:'Filme und Laufzeiten'}));
+    for(const v of list){
+      const input=el('input',{type:'number',min:1,max:999,value:v.minutes||'',placeholder:'Min.',onchange:async()=>{
+        await fetch('runtime',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({film:v.film,minutes:input.value})});stats();
+      }});
+      const row=el('label',{className:'row'});
+const text=el('span'),time=el('div');text.append(el('b',{textContent:v.film}),el('small',{textContent:`${v.date.split('-').reverse().join('.')} · ${v.match||'nicht gefunden'}`}));time.append(input,el('i',{textContent:'Min.'}));row.append(text,time);
+      more.append(row);
+    }
+    $('stats').append(card);
+  }
+}
+$('toggle').onclick=()=>{
+  const on=$('stats').hidden;
+  $('stats').hidden=!on;$('grid').hidden=on;document.querySelector('nav').hidden=on;$('print').hidden=on;$('msg').hidden=on;
+  $('toggle').textContent=on?'Zum Album':'Auswertung';
+  if(on)stats();
+};
+</script>
+</body>
+</html>

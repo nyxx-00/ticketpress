@@ -1,0 +1,11 @@
+services:
+  ticketpress:
+    build: .
+    container_name: ticketpress
+    ports:
+      - "80:8000"
+    environment:
+      - TMDB_API_KEY=${TMDB_API_KEY:-}
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

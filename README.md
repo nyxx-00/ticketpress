@@ -1,2 +1,31 @@
-# ticketpress
-a simple way to create and collect your own cinema tickets - include your own QR codes from cinemas.
+# Ticketpress
+
+Design your own printable movie tickets and collect them in an album. The user interface is in German.
+
+## Features
+- Ticket designer (55 × 160 mm) with poster, title logo, seat and your own QR code
+- Movie search and posters via TMDB
+- Album with search, year filter and sorting
+- Statistics: time spent at the cinema per year
+
+## Quick start (Docker)
+```sh
+git clone https://github.com/USERNAME/ticketpress.git
+cd ticketpress
+cp .env.example .env   # optional: add your TMDB API key
+docker compose up -d --build
+```
+Open `http://SERVER-IP/ticketpress` or `/ticketalbum`.
+
+Without `TMDB_API_KEY` you can enter the key on the website. All data is stored in `./data`.
+
+## Without Docker
+On Debian or Ubuntu, run `sh install.sh` as root.
+
+## Security
+There is **no login**. Run it only in your home network or behind a VPN. Never expose it to the internet.
+
+Self-made tickets do not replace a valid admission ticket.
+
+## Credits
+This product uses the TMDB API but is not endorsed or certified by TMDB.
