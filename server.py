@@ -47,7 +47,7 @@ def stats():
             hits = json.loads(tmdb("/search/movie", query=film, language="de-DE"))["results"]
             if not hits:
                 continue
-            hit = next((h for h in hits if norm(h["title"]) == norm(film)), hits[0])
+            hit = next((h for h in hits if norm(film) in (norm(h["title"]), norm(h.get("original_title", "")))), hits[0])
             d = json.loads(tmdb(f"/movie/{hit['id']}", language="de-DE"))
             if d.get("runtime"):
                 cache[film] = {"minutes": d["runtime"], "match": f"{d['title']} ({d.get('release_date', '')[:4]})"}
@@ -82,7 +82,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, json.dumps(bool(ENV_KEY) or KEY.is_file()).encode(), "application/json")
         try:
             if u.path == "/tmdb/search":
-                body = tmdb("/search/movie", query=q.get("q", ""), language="de-DE")
+                body = tmdb("/search/movie", query=q.get("q", ""), language="en-US" if q.get("lang") == "en" else "de-DE")
                 return self.send(200, body, "application/json")
             if u.path == "/tmdb/images" and q.get("id", "").isdigit():
                 body = tmdb(f"/movie/{q['id']}/images", include_image_language="de,en,null")

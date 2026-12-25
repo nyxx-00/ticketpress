@@ -56,7 +56,7 @@ h1::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right
 </style>
 </head>
 <body>
-<header><h1>Ticketalbum</h1><a href="ticketpress">Neues Ticket</a><button id="toggle">Auswertung</button><button id="print">Auswahl drucken / als PDF</button></header>
+<header><h1>Ticketalbum</h1><a href="ticketpress">Neues Ticket</a><button id="lang"></button><button id="toggle">Auswertung</button><button id="print">Auswahl drucken / als PDF</button></header>
 <nav>
 <input type="search" id="search" placeholder="Film, Datum oder Platz suchen" aria-label="Suchen">
 <select id="year" aria-label="Nach Jahr filtern"></select>
@@ -68,13 +68,25 @@ h1::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right
 <div id="grid"></div>
 <div id="sheet"></div>
 <script>
+// Sprache
+let LANG='de';try{LANG=localStorage.getItem('lang')||'de'}catch{}
+const EN={"Ticketalbum": "Ticket album", "Neues Ticket": "New ticket", "Auswertung": "Statistics", "Zum Album": "Back to album", "Auswahl drucken / als PDF": "Print selection / PDF", "Film, Datum oder Platz suchen": "Search film, date or seat", "Suchen": "Search", "Nach Jahr filtern": "Filter by year", "Sortieren": "Sort", "Neueste zuerst": "Newest first", "Älteste zuerst": "Oldest first", "Film A bis Z": "Film A to Z", "Noch keine Tickets. Erstelle eins und tippe auf „Ins Album“.": "No tickets yet. Create one and tap “Add to album”.", "Kein Ticket passt zur Suche.": "No ticket matches your search.", "Löschen": "Delete", "Alle Jahre": "All years", "Herunterladen": "Download", "Bitte zuerst Tickets ankreuzen.": "Select tickets first.", "Wird berechnet …": "Calculating …", "Noch keine vergangenen Kinobesuche.": "No past cinema visits yet.", "Filme und Laufzeiten": "Films and runtimes", "nicht gefunden": "not found", "von Hand eingetragen": "entered manually", "Min.": "min", "Platz": "Seat"};
+const T=s=>LANG==='en'&&EN[s]||s;
+document.documentElement.lang=LANG;
+const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+for(let n;n=walk.nextNode();){const k=n.nodeValue.trim();if(k&&T(k)!==k)n.nodeValue=n.nodeValue.replace(k,T(k))}
+for(const e of document.querySelectorAll('[placeholder],[aria-label],input[value]'))for(const a of ['placeholder','aria-label','value'])if(e.hasAttribute(a))e.setAttribute(a,T(e.getAttribute(a)));
+document.title=T(document.title);
+document.getElementById('lang').textContent=LANG==='en'?'Deutsch':'English';
+document.getElementById('lang').onclick=()=>{try{localStorage.setItem('lang',LANG==='en'?'de':'en')}catch{}location.reload()};
+
 const $=id=>document.getElementById(id), url=n=>'tickets/'+encodeURIComponent(n);
 const el=(tag,props)=>Object.assign(document.createElement(tag),props);
 let items=[];
 // Dateiname: "2026-12-24 Platz 06 Filmtitel.png"
 function parse(n){
   const name=n.replace(/\.png$/,''), m=name.match(/^(\d{4})-(\d\d)-(\d\d) Platz (\S+) ?(.*)$/);
-  return m?{n,date:m.slice(1,4).join('-'),film:m[5],label:`${m[5]}, ${m[3]}.${m[2]}.${m[1]}, Platz ${m[4]}`}:{n,date:'',film:name,label:name};
+  return m?{n,date:m.slice(1,4).join('-'),film:m[5],label:`${m[5]}, ${m[3]}.${m[2]}.${m[1]}, ${T('Platz')} ${m[4]}`}:{n,date:'',film:name,label:name};
 }
 function show(){
   const q=$('search').value.trim().toLowerCase(), year=$('year').value, sort=$('sort').value;
@@ -83,21 +95,21 @@ function show(){
     t.fig.hidden=!t.label.toLowerCase().includes(q)||(year!==''&&!t.date.startsWith(year));
     $('grid').append(t.fig);
   }
-  $('msg').textContent=!items.length?'Noch keine Tickets. Erstelle eins und tippe auf „Ins Album“.':items.every(t=>t.fig.hidden)?'Kein Ticket passt zur Suche.':'';
+  $('msg').textContent=!items.length?T('Noch keine Tickets. Erstelle eins und tippe auf „Ins Album“.'):items.every(t=>t.fig.hidden)?T('Kein Ticket passt zur Suche.'):'';
 }
 async function load(){
   const names=await (await fetch('tickets')).json(), chosen=$('year').value;
   items=names.map(n=>{
     const t=parse(n), fig=el('figure'), label=el('label');
     label.append(el('input',{type:'checkbox',value:n}),el('span',{textContent:t.film}));
-    const del=el('button',{textContent:'Löschen',onclick:async()=>{
-      if(confirm(`„${t.label}“ löschen?`)){await fetch(url(n),{method:'DELETE'});load()}
+    const del=el('button',{textContent:T('Löschen'),onclick:async()=>{
+      if(confirm(LANG==='en'?`Delete “${t.label}”?`:`„${t.label}“ löschen?`)){await fetch(url(n),{method:'DELETE'});load()}
     }});
-    fig.append(el('img',{src:url(n),alt:t.label,loading:'lazy',onclick:()=>{$('big').firstChild.src=url(n);$('big').showModal()}}),label,el('a',{href:url(n),download:n,textContent:'Herunterladen'}),del);
+    fig.append(el('img',{src:url(n),alt:t.label,loading:'lazy',onclick:()=>{$('big').firstChild.src=url(n);$('big').showModal()}}),label,el('a',{href:url(n),download:n,textContent:T('Herunterladen')}),del);
     return {...t,fig};
   });
   const years=[...new Set(items.map(t=>t.date.slice(0,4)).filter(Boolean))].sort().reverse();
-  $('year').replaceChildren(new Option('Alle Jahre',''),...years.map(y=>new Option(y,y)));
+  $('year').replaceChildren(new Option(T('Alle Jahre'),''),...years.map(y=>new Option(y,y)));
   if(years.includes(chosen))$('year').value=chosen;
   $('grid').replaceChildren();
   show();
@@ -105,7 +117,7 @@ async function load(){
 $('search').oninput=$('year').onchange=$('sort').onchange=show;
 $('print').onclick=async()=>{
   const imgs=[...document.querySelectorAll('#grid figure:not([hidden]) input:checked')].map(c=>el('img',{src:url(c.value)}));
-  if(!imgs.length){$('msg').textContent='Bitte zuerst Tickets ankreuzen.';return}
+  if(!imgs.length){$('msg').textContent=T('Bitte zuerst Tickets ankreuzen.');return}
   $('sheet').replaceChildren(...imgs);
   await Promise.all(imgs.map(i=>i.decode()));
   print();
@@ -117,23 +129,23 @@ $('big').onclick=()=>$('big').close();
 const dur=m=>`${Math.floor(m/60)} h ${m%60} min`;
 const sum=list=>list.reduce((s,v)=>s+(v.minutes||0),0);
 async function stats(){
-  $('stats').replaceChildren(el('p',{textContent:'Wird berechnet …'}));
+  $('stats').replaceChildren(el('p',{textContent:T('Wird berechnet …')}));
   const visits=await (await fetch('stats')).json();
   const years=Map.groupBy?Map.groupBy(visits,v=>v.date.slice(0,4)):visits.reduce((m,v)=>m.set(v.date.slice(0,4),[...(m.get(v.date.slice(0,4))||[]),v]),new Map());
   const max=Math.max(1,...[...years.values()].map(sum));
-  $('stats').replaceChildren(el('h2',{textContent:visits.length?`Insgesamt ${dur(sum(visits))} im Kino`:'Noch keine vergangenen Kinobesuche.'}));
+  $('stats').replaceChildren(el('h2',{textContent:visits.length?LANG==='en'?`${dur(sum(visits))} at the cinema in total`:`Insgesamt ${dur(sum(visits))} im Kino`:T('Noch keine vergangenen Kinobesuche.')}));
   for(const [year,list] of years){
     const total=sum(list), known=list.filter(v=>v.minutes), longest=known.reduce((a,v)=>!a||v.minutes>a.minutes?v:a,null);
     const card=el('article'), bar=el('div',{className:'bar'}), more=el('details');
     bar.style.width=total/max*100+'%';
-    card.append(el('h3',{textContent:`${year}: ${dur(total)}`}),bar,el('p',{textContent:`${list.length} Besuche`+(known.length?`, im Schnitt ${dur(Math.round(total/known.length))}, längster Film: ${longest.film}`:'')}),more);
-    more.append(el('summary',{textContent:'Filme und Laufzeiten'}));
+    card.append(el('h3',{textContent:`${year}: ${dur(total)}`}),bar,el('p',{textContent:`${list.length} ${LANG==='en'?'visits':'Besuche'}`+(known.length?`, ${LANG==='en'?'average':'im Schnitt'} ${dur(Math.round(total/known.length))}, ${LANG==='en'?'longest film':'längster Film'}: ${longest.film}`:'')}),more);
+    more.append(el('summary',{textContent:T('Filme und Laufzeiten')}));
     for(const v of list){
-      const input=el('input',{type:'number',min:1,max:999,value:v.minutes||'',placeholder:'Min.',onchange:async()=>{
+      const input=el('input',{type:'number',min:1,max:999,value:v.minutes||'',placeholder:T('Min.'),onchange:async()=>{
         await fetch('runtime',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({film:v.film,minutes:input.value})});stats();
       }});
       const row=el('label',{className:'row'});
-const text=el('span'),time=el('div');text.append(el('b',{textContent:v.film}),el('small',{textContent:`${v.date.split('-').reverse().join('.')} · ${v.match||'nicht gefunden'}`}));time.append(input,el('i',{textContent:'Min.'}));row.append(text,time);
+const text=el('span'),time=el('div');text.append(el('b',{textContent:v.film}),el('small',{textContent:`${v.date.split('-').reverse().join('.')} · ${T(v.match)||T('nicht gefunden')}`}));time.append(input,el('i',{textContent:T('Min.')}));row.append(text,time);
       more.append(row);
     }
     $('stats').append(card);
@@ -142,7 +154,7 @@ const text=el('span'),time=el('div');text.append(el('b',{textContent:v.film}),el
 $('toggle').onclick=()=>{
   const on=$('stats').hidden;
   $('stats').hidden=!on;$('grid').hidden=on;document.querySelector('nav').hidden=on;$('print').hidden=on;$('msg').hidden=on;
-  $('toggle').textContent=on?'Zum Album':'Auswertung';
+  $('toggle').textContent=on?T('Zum Album'):T('Auswertung');
   if(on)stats();
 };
 </script>

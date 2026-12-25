@@ -52,6 +52,7 @@ h1::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right
 <main>
 <form id="f">
 <h1>Ticketpress</h1>
+<button type="button" class="w" id="lang"></button>
 <label class="w">Film bei TMDB suchen<input id="q" type="search" placeholder="Titel eingeben, dann Enter"></label>
 <div class="w" id="hits"></div>
 <details class="w"><summary>TMDB-API-Schlüssel</summary>
@@ -86,6 +87,18 @@ h1::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right
 </main>
 <div id="sheet"></div>
 <script>
+// Sprache
+let LANG='de';try{LANG=localStorage.getItem('lang')||'de'}catch{}
+const EN={"Film bei TMDB suchen": "Search TMDB", "Titel eingeben, dann Enter": "Type a title, press Enter", "TMDB-API-Schlüssel": "TMDB API key", "Schlüssel oder Read Access Token": "API key or Read Access Token", "Schlüssel speichern": "Save key", "Filmbibliothek": "Film library", "Filmtitel": "Film title", "Titel-Logo (optional, ersetzt den Text)": "Title logo (optional, replaces the text)", "Filmlogo ausblenden": "Hide film logo", "Poster speichern": "Save poster", "Aus Bibliothek löschen": "Remove from library", "Bildausschnitt hoch/runter": "Move image up/down", "Studio-Logo unten (optional)": "Studio logo at bottom (optional)", "Datum": "Date", "Kino": "Cinema", "Saal": "Screen", "Reihe": "Row", "Platz": "Seat", "Plätze (mit Komma für mehrere Tickets)": "Seats (comma-separated for several tickets)", "QR-Code aus der Buchung (eine Datei, oder je Platz eine in Platzreihenfolge)": "QR code from your booking (one file, or one per seat in seat order)", "Drucken / als PDF": "Print / save as PDF", "Als PNG speichern": "Save as PNG", "Ins Album": "Add to album", "Album öffnen": "Open album", "Mein Film": "My Film", "Mein Kino": "My Cinema", "QR-Code fehlt": "QR code missing", "Bibliothek nicht erreichbar. Läuft server.py?": "Library not reachable. Is server.py running?", "Film wählen …": "Choose a film …", "Bitte zuerst Filmtitel eintragen und ein Poster hochladen.": "Enter a film title and upload a poster first.", "Film gespeichert.": "Film saved.", "Nicht gespeichert: nur JPG, PNG oder WebP bis 15 MB.": "Not saved: JPG, PNG or WebP up to 15 MB only.", "Film gelöscht.": "Film deleted.", "Löschen fehlgeschlagen.": "Delete failed.", "TMDB nicht erreichbar. Schlüssel und Internetverbindung prüfen.": "TMDB not reachable. Check key and internet connection.", "Film antippen.": "Pick a film.", "Keine Treffer.": "No results.", "Poster antippen.": "Pick a poster.", "Keine Poster vorhanden.": "No posters available.", "ohne Text": "no text", "Ein Schlüssel ist gespeichert.": "A key is saved.", "Noch kein Schlüssel gespeichert.": "No key saved yet.", "Der Schlüssel ist über TMDB_API_KEY festgelegt.": "The key is set via TMDB_API_KEY.", "TMDB hat den Schlüssel nicht angenommen.": "TMDB rejected the key.", "Im Album gespeichert.": "Added to album.", "Nicht gespeichert.": "Not saved."};
+const T=s=>LANG==='en'&&EN[s]||s;
+document.documentElement.lang=LANG;
+const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+for(let n;n=walk.nextNode();){const k=n.nodeValue.trim();if(k&&T(k)!==k)n.nodeValue=n.nodeValue.replace(k,T(k))}
+for(const e of document.querySelectorAll('[placeholder],[aria-label],input[value]'))for(const a of ['placeholder','aria-label','value'])if(e.hasAttribute(a))e.setAttribute(a,T(e.getAttribute(a)));
+document.title=T(document.title);
+document.getElementById('lang').textContent=LANG==='en'?'Deutsch':'English';
+document.getElementById('lang').onclick=()=>{try{localStorage.setItem('lang',LANG==='en'?'de':'en')}catch{}location.reload()};
+
 const $=id=>document.getElementById(id), cv=$('c'), x=cv.getContext('2d'), img={}, blob={};
 const W=650,H=1890,DARK='#1c2422',FONT='Montserrat, "Segoe UI", system-ui, sans-serif';
 let codes=[];
@@ -123,10 +136,10 @@ function draw(seat,k=0){
   x.setLineDash([18,12]);x.beginPath();x.moveTo(30,1500);x.lineTo(620,1500);x.stroke();x.setLineDash([]);
   x.fillStyle='#fff';box(45,1550,560,300,30);x.fill();
   const q=codes.length===1?codes[0]:codes[k];
-  x.font=`700 42px ${FONT}`;const tw=Math.min(220,Math.max(...['Saal '+$('hall').value,'Reihe '+$('row').value,'Platz '+seat].map(t=>x.measureText(t).width))),qx=(W-310-tw)/2;
+  x.font=`700 42px ${FONT}`;const tw=Math.min(220,Math.max(...[T('Saal')+' '+$('hall').value,T('Reihe')+' '+$('row').value,T('Platz')+' '+seat].map(t=>x.measureText(t).width))),qx=(W-310-tw)/2;
   if(q){x.imageSmoothingEnabled=false;contain(q,qx,1565,270,270);x.imageSmoothingEnabled=true}
-  else text('QR-Code fehlt',qx+135,1710,30,260,'#000');
-  [['Saal',$('hall').value],['Reihe',$('row').value],['Platz',seat]].forEach(([l,v],i)=>{
+  else text(T('QR-Code fehlt'),qx+135,1710,30,260,'#000');
+  [[T('Saal'),$('hall').value],[T('Reihe'),$('row').value],[T('Platz'),seat]].forEach(([l,v],i)=>{
     text(l+' '+v,qx+310+tw/2,1650+i*65,42,220,'#000');
   });
   x.globalCompositeOperation='destination-out';
@@ -165,7 +178,7 @@ $('album').onclick=async()=>{
     ok=ok&&r.ok;
   }
   render();
-  $('albummsg').value=ok&&seats().length?'Im Album gespeichert.':'Nicht gespeichert.';
+  $('albummsg').value=ok&&seats().length?T('Im Album gespeichert.'):T('Nicht gespeichert.');
 };
 // Druckbogen wird auch bei Strg+P gefüllt
 function sheet(){
@@ -180,9 +193,9 @@ const url=n=>'posters/'+encodeURIComponent(n), bare=n=>n.replace(/\.\w+$/,'');
 async function list(selected=''){
   try{
     const names=await (await fetch('posters')).json();
-    $('lib').replaceChildren(new Option('Film wählen …',''),...names.map(n=>new Option(bare(n),n)));
+    $('lib').replaceChildren(new Option(T('Film wählen …'),''),...names.map(n=>new Option(bare(n),n)));
     const hit=names.find(n=>bare(n)===selected);if(hit)$('lib').value=hit;
-  }catch{$('msg').value='Bibliothek nicht erreichbar. Läuft server.py?'}
+  }catch{$('msg').value=T('Bibliothek nicht erreichbar. Läuft server.py?')}
 }
 async function use(kind,src){
   delete img[kind];delete blob[kind];$(kind).value='';
@@ -199,16 +212,16 @@ $('lib').onchange=async()=>{
 };
 $('save').onclick=async()=>{
   const f=blob.poster, t=$('title').value.trim();
-  if(!f||!t){$('msg').value='Bitte zuerst Filmtitel eintragen und ein Poster hochladen.';return}
+  if(!f||!t){$('msg').value=T('Bitte zuerst Filmtitel eintragen und ein Poster hochladen.');return}
   const r=await fetch('posters',{method:'POST',body:f,headers:{'Content-Type':f.type,'X-Title':encodeURIComponent(t)}});
   if(r.ok&&blob.logo?.type==='image/png')await fetch('logos',{method:'POST',body:blob.logo,headers:{'Content-Type':'image/png','X-Title':encodeURIComponent(t)}});
-  $('msg').value=r.ok?'Film gespeichert.':'Nicht gespeichert: nur JPG, PNG oder WebP bis 15 MB.';
+  $('msg').value=r.ok?T('Film gespeichert.'):T('Nicht gespeichert: nur JPG, PNG oder WebP bis 15 MB.');
   await list(t);
 };
 $('del').onclick=async()=>{
   const n=$('lib').value;if(!n)return;
   const r=await fetch(url(n),{method:'DELETE'});
-  $('msg').value=r.ok?'Film gelöscht.':'Löschen fehlgeschlagen.';
+  $('msg').value=r.ok?T('Film gelöscht.'):T('Löschen fehlgeschlagen.');
   await list();
 };
 list();
@@ -217,7 +230,7 @@ list();
 const tm=(size,p)=>`tmdb/img?size=${size}&path=${encodeURIComponent(p)}`;
 async function get(src){
   const r=await fetch(src);
-  if(!r.ok)throw $('msg').value='TMDB nicht erreichbar. Schlüssel und Internetverbindung prüfen.';
+  if(!r.ok)throw $('msg').value=T('TMDB nicht erreichbar. Schlüssel und Internetverbindung prüfen.');
   return r.json();
 }
 function tiles(items){
@@ -230,15 +243,15 @@ function tiles(items){
 $('q').onkeydown=async e=>{
   if(e.key!=='Enter')return;
   e.preventDefault();
-  const {results}=await get('tmdb/search?q='+encodeURIComponent($('q').value));
-  $('msg').value=results.length?'Film antippen.':'Keine Treffer.';
+  const {results}=await get('tmdb/search?lang='+LANG+'&q='+encodeURIComponent($('q').value));
+  $('msg').value=results.length?T('Film antippen.'):T('Keine Treffer.');
   tiles(results.slice(0,10).map(f=>[f.poster_path,`${f.title} (${(f.release_date||'').slice(0,4)})`,()=>posters(f)]));
 };
 async function posters(film){
   const {posters,logos}=await get('tmdb/images?id='+film.id);
-  const logo=['de','en'].map(l=>logos.find(g=>g.iso_639_1===l&&g.file_path.endsWith('.png'))).find(Boolean);
-  $('msg').value=posters.length?'Poster antippen.':'Keine Poster vorhanden.';
-  tiles(posters.slice(0,30).map(p=>[p.file_path,p.iso_639_1||'ohne Text',async()=>{
+  const logo=(LANG==='en'?['en','de']:['de','en']).map(l=>logos.find(g=>g.iso_639_1===l&&g.file_path.endsWith('.png'))).find(Boolean);
+  $('msg').value=posters.length?T('Poster antippen.'):T('Keine Poster vorhanden.');
+  tiles(posters.slice(0,30).map(p=>[p.file_path,p.iso_639_1||T('ohne Text'),async()=>{
     await use('poster',tm('w780',p.file_path));
     await use('logo',logo&&tm('w500',logo.file_path));
     // Zeichen entfernen, die der Server nicht im Dateinamen erlaubt
@@ -246,11 +259,11 @@ async function posters(film){
     $('save').click();
   }]));
 }
-const keystate=async()=>$('keystate').textContent=await get('tmdb/key')?'Ein Schlüssel ist gespeichert.':'Noch kein Schlüssel gespeichert.';
+const keystate=async()=>$('keystate').textContent=await get('tmdb/key')?T('Ein Schlüssel ist gespeichert.'):T('Noch kein Schlüssel gespeichert.');
 $('savekey').onclick=async()=>{
   const r=await fetch('tmdb/key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify($('key').value)});
   if(r.ok){$('key').value='';await keystate()}
-  else $('keystate').textContent=r.status===409?'Der Schlüssel ist über TMDB_API_KEY festgelegt.':'TMDB hat den Schlüssel nicht angenommen.';
+  else $('keystate').textContent=r.status===409?T('Der Schlüssel ist über TMDB_API_KEY festgelegt.'):T('TMDB hat den Schlüssel nicht angenommen.');
 };
 keystate();
 
