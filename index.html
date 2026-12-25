@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-title" content="Ticketpress">
 <title>Ticketpress</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231f6b5a'/><path fill='white' d='M10 17h44v10a5 5 0 0 0 0 10v10H10V37a5 5 0 0 0 0-10z'/><path fill='%231f6b5a' d='M22 24l13 8-13 8z'/><path stroke='%231f6b5a' stroke-width='3' stroke-dasharray='4 3' d='M42 19v26'/></svg>">
 <style>
@@ -177,6 +178,8 @@ $('album').onclick=async()=>{
     const title=`${$('date').value} Platz ${s} ${$('title').value}`.replace(/[^\p{L}\p{N}_ .,()&!'-]/gu,'');
     const r=await fetch('tickets',{method:'POST',body,headers:{'Content-Type':'image/png','X-Title':encodeURIComponent(title)}});
     ok=ok&&r.ok;
+    const m=title.trim().slice(0,80).match(/^(\S+) Platz \S+ ?(.*)$/);
+    if(r.ok&&m)await fetch('visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:m[1]+'|'+m[2],cinema:$('cinema').value})});
   }
   render();
   $('albummsg').value=ok&&seats().length?T('Im Album gespeichert.'):T('Nicht gespeichert.');

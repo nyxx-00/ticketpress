@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-title" content="Ticketpress">
 <title>Ticketalbum</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231f6b5a'/><path fill='white' d='M10 17h44v10a5 5 0 0 0 0 10v10H10V37a5 5 0 0 0 0-10z'/><path fill='%231f6b5a' d='M22 24l13 8-13 8z'/><path stroke='%231f6b5a' stroke-width='3' stroke-dasharray='4 3' d='M42 19v26'/></svg>">
 <style>
@@ -38,6 +39,10 @@ article h3{margin:0 0 8px}.bar{height:16px;border-radius:8px;background:var(--ac
 .row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:8px}.row input{width:70px}
 dialog{border:0;padding:0;background:transparent}dialog img{max-height:90vh;max-width:90vw}dialog::backdrop{background:#000c}
 #grid img{cursor:zoom-in}
+.extra{grid-column:1/-1;min-width:0}figure button.star{background:none;border:0;box-shadow:none;color:var(--acc);font-size:24px;padding:0 2px;margin:0}
+.extra summary{font-size:13px;padding:4px 10px}.extra input{width:100%;box-sizing:border-box;margin-top:6px}
+.months{display:flex;gap:4px;align-items:flex-end;margin:12px 0;text-align:center}.months div{flex:1;display:grid}.months i{background:var(--acc);border-radius:4px}
+article p{margin:8px 0 3px}
 @media screen and (max-width:600px){
 body{padding:12px}#grid{grid-template-columns:1fr;gap:10px}
 figure{display:grid;grid-template-columns:56px 1fr 1fr;gap:8px;padding:10px}
@@ -70,7 +75,7 @@ h1::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right
 <script>
 // Sprache
 let LANG='de';try{LANG=localStorage.getItem('lang')||'de'}catch{}
-const EN={"Ticketalbum": "Ticket album", "Neues Ticket": "New ticket", "Auswertung": "Statistics", "Zum Album": "Back to album", "Auswahl drucken / als PDF": "Print selection / PDF", "Film, Datum oder Platz suchen": "Search film, date or seat", "Suchen": "Search", "Nach Jahr filtern": "Filter by year", "Sortieren": "Sort", "Neueste zuerst": "Newest first", "Älteste zuerst": "Oldest first", "Film A bis Z": "Film A to Z", "Noch keine Tickets. Erstelle eins und tippe auf „Ins Album“.": "No tickets yet. Create one and tap “Add to album”.", "Kein Ticket passt zur Suche.": "No ticket matches your search.", "Löschen": "Delete", "Alle Jahre": "All years", "Herunterladen": "Download", "Bitte zuerst Tickets ankreuzen.": "Select tickets first.", "Wird berechnet …": "Calculating …", "Noch keine vergangenen Kinobesuche.": "No past cinema visits yet.", "Filme und Laufzeiten": "Films and runtimes", "nicht gefunden": "not found", "von Hand eingetragen": "entered manually", "Min.": "min", "Platz": "Seat"};
+const EN={"Notiz & Kino":"Note & cinema","Notiz (z. B. mit wem)":"Note (e.g. who with)","Kino":"Cinema","Regie":"Directors","Schauspiel":"Actors","Kinos":"Cinemas","Bestbewertet":"Top rated", "Ticketalbum": "Ticket album", "Neues Ticket": "New ticket", "Auswertung": "Statistics", "Zum Album": "Back to album", "Auswahl drucken / als PDF": "Print selection / PDF", "Film, Datum oder Platz suchen": "Search film, date or seat", "Suchen": "Search", "Nach Jahr filtern": "Filter by year", "Sortieren": "Sort", "Neueste zuerst": "Newest first", "Älteste zuerst": "Oldest first", "Film A bis Z": "Film A to Z", "Noch keine Tickets. Erstelle eins und tippe auf „Ins Album“.": "No tickets yet. Create one and tap “Add to album”.", "Kein Ticket passt zur Suche.": "No ticket matches your search.", "Löschen": "Delete", "Alle Jahre": "All years", "Herunterladen": "Download", "Bitte zuerst Tickets ankreuzen.": "Select tickets first.", "Wird berechnet …": "Calculating …", "Noch keine vergangenen Kinobesuche.": "No past cinema visits yet.", "Filme und Laufzeiten": "Films and runtimes", "nicht gefunden": "not found", "von Hand eingetragen": "entered manually", "Min.": "min", "Platz": "Seat"};
 const T=s=>LANG==='en'&&EN[s]||s;
 document.documentElement.lang=LANG;
 const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
@@ -82,7 +87,27 @@ document.getElementById('lang').onclick=()=>{try{localStorage.setItem('lang',LAN
 
 const $=id=>document.getElementById(id), url=n=>'tickets/'+encodeURIComponent(n);
 const el=(tag,props)=>Object.assign(document.createElement(tag),props);
-let items=[];
+let items=[], info={};
+const save=(key,data)=>fetch('visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,...data})});
+function extra(t){
+  const key=t.date+'|'+t.film, v=info[key]||={}, box=el('div',{className:'extra'}), stars=el('div'), more=el('details');
+  const paint=()=>[...stars.children].forEach((b,i)=>b.textContent=i<(v.rating||0)?'★':'☆');
+  for(let i=1;i<=5;i++)stars.append(el('button',{className:'star',ariaLabel:i+'/5',onclick:()=>{v.rating=v.rating===i?0:i;paint();save(key,{rating:v.rating})}}));
+  paint();
+  more.append(el('summary',{textContent:T('Notiz & Kino')}));
+  for(const [k,label] of [['note','Notiz (z. B. mit wem)'],['cinema','Kino']])
+    more.append(el('input',{value:v[k]||'',placeholder:T(label),onchange:e=>{v[k]=e.target.value;save(key,{[k]:v[k]})}}));
+  box.append(stars,more);
+  return box;
+}
+// Rangliste mit Balken: [Name, Wert]
+function ranking(title,rows){
+  const card=el('article');card.append(el('h3',{textContent:title}));
+  const max=Math.max(...rows.map(r=>r[1]));
+  for(const [name,n] of rows){const bar=el('div',{className:'bar'});bar.style.width=n/max*100+'%';card.append(el('p',{textContent:`${name} · ${n}`}),bar)}
+  return card;
+}
+const top=values=>[...values.reduce((m,x)=>x?m.set(x,(m.get(x)||0)+1):m,new Map())].sort((a,b)=>b[1]-a[1]).slice(0,5);
 // Dateiname: "2026-12-24 Platz 06 Filmtitel.png"
 function parse(n){
   const name=n.replace(/\.png$/,''), m=name.match(/^(\d{4})-(\d\d)-(\d\d) Platz (\S+) ?(.*)$/);
@@ -99,13 +124,14 @@ function show(){
 }
 async function load(){
   const names=await (await fetch('tickets')).json(), chosen=$('year').value;
+  info=await (await fetch('visits')).json();
   items=names.map(n=>{
     const t=parse(n), fig=el('figure'), label=el('label');
     label.append(el('input',{type:'checkbox',value:n}),el('span',{textContent:t.film}));
     const del=el('button',{textContent:T('Löschen'),onclick:async()=>{
       if(confirm(LANG==='en'?`Delete “${t.label}”?`:`„${t.label}“ löschen?`)){await fetch(url(n),{method:'DELETE'});load()}
     }});
-    fig.append(el('img',{src:url(n),alt:t.label,loading:'lazy',onclick:()=>{$('big').firstChild.src=url(n);$('big').showModal()}}),label,el('a',{href:url(n),download:n,textContent:T('Herunterladen')}),del);
+    fig.append(el('img',{src:url(n),alt:t.label,loading:'lazy',onclick:()=>{$('big').firstChild.src=url(n);$('big').showModal()}}),label,extra(t),el('a',{href:url(n),download:n,textContent:T('Herunterladen')}),del);
     return {...t,fig};
   });
   const years=[...new Set(items.map(t=>t.date.slice(0,4)).filter(Boolean))].sort().reverse();
@@ -139,6 +165,10 @@ async function stats(){
     const card=el('article'), bar=el('div',{className:'bar'}), more=el('details');
     bar.style.width=total/max*100+'%';
     card.append(el('h3',{textContent:`${year}: ${dur(total)}`}),bar,el('p',{textContent:`${list.length} ${LANG==='en'?'visits':'Besuche'}`+(known.length?`, ${LANG==='en'?'average':'im Schnitt'} ${dur(Math.round(total/known.length))}, ${LANG==='en'?'longest film':'längster Film'}: ${longest.film}`:'')}),more);
+    const months=el('div',{className:'months'});
+    const counts=Array.from({length:12},(_,i)=>list.filter(v=>+v.date.slice(5,7)===i+1).length);
+    counts.forEach((n,i)=>{const col=el('div'),b=el('i');b.style.height=n/Math.max(1,...counts)*60+'px';col.append(el('small',{textContent:n||''}),b,el('small',{textContent:i+1}));months.append(col)});
+    card.insertBefore(months,more);
     more.append(el('summary',{textContent:T('Filme und Laufzeiten')}));
     for(const v of list){
       const input=el('input',{type:'number',min:1,max:999,value:v.minutes||'',placeholder:T('Min.'),onchange:async()=>{
@@ -150,6 +180,10 @@ const text=el('span'),time=el('div');text.append(el('b',{textContent:v.film}),el
     }
     $('stats').append(card);
   }
+  const rated=visits.filter(v=>v.rating).sort((a,b)=>b.rating-a.rating);
+  for(const [title,rows] of [['Genres',top(visits.flatMap(v=>v.genres||[]))],['Regie',top(visits.flatMap(v=>v.directors||[]))],['Schauspiel',top(visits.flatMap(v=>v.actors||[]))],['Kinos',top(visits.map(v=>v.cinema))],['Bestbewertet',rated.slice(0,5).map(v=>[v.film,v.rating])]])
+    if(rows.length)$('stats').append(ranking(T(title),rows));
+  if(rated.length)$('stats').prepend(el('p',{textContent:`Ø ${(rated.reduce((s,v)=>s+v.rating,0)/rated.length).toFixed(1)} ★`}));
 }
 $('toggle').onclick=()=>{
   const on=$('stats').hidden;

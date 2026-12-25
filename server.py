@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Ticketpresse: liefert die Seite aus und speichert Poster."""
-import json, os, re
+import base64, json, os, re
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -30,6 +30,15 @@ def tmdb(path, key=None, **query):
 
 RUNTIMES = DATA / "runtimes.json"
 
+ICON = base64.b64decode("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")
+MANIFEST = {"name": "Ticketpress", "short_name": "Ticketpress", "start_url": "/ticketpress", "display": "standalone",
+            "background_color": "#151c1b", "theme_color": "#1f6b5a",
+            "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}]}
+
+def visits_data():
+    f = DATA / "visits.json"
+    return json.loads(f.read_text()) if f.is_file() else {}
+
 def norm(t):
     return "".join(c for c in t.lower() if c.isalnum())
 
@@ -42,19 +51,26 @@ def stats():
         m = re.match(r"(\d{4}-\d\d-\d\d) Platz \S+ (.+)\.png$", p.name)
         if m and m[1] <= date.today().isoformat():
             visits.add((m[1], m[2]))  # mehrere Plaetze = ein Besuch
-    for film in {f for _, f in visits} - cache.keys():
+    for film in {f for _, f in visits if "genres" not in cache.get(f, {})}:
         try:
             hits = json.loads(tmdb("/search/movie", query=film, language="de-DE"))["results"]
             if not hits:
                 continue
             hit = next((h for h in hits if norm(film) in (norm(h["title"]), norm(h.get("original_title", "")))), hits[0])
-            d = json.loads(tmdb(f"/movie/{hit['id']}", language="de-DE"))
-            if d.get("runtime"):
-                cache[film] = {"minutes": d["runtime"], "match": f"{d['title']} ({d.get('release_date', '')[:4]})"}
+            d = json.loads(tmdb(f"/movie/{hit['id']}", language="de-DE", append_to_response="credits"))
+            old = cache.get(film, {})
+            credits = d.get("credits", {})
+            cache[film] = {"minutes": d.get("runtime"), "match": f"{d['title']} ({d.get('release_date', '')[:4]})",
+                           "genres": [g["name"] for g in d.get("genres", [])],
+                           "directors": [c["name"] for c in credits.get("crew", []) if c.get("job") == "Director"],
+                           "actors": [c["name"] for c in credits.get("cast", [])[:5]]}
+            if old.get("match") == "von Hand eingetragen":
+                cache[film].update(old)
         except OSError:
             pass
     RUNTIMES.write_text(json.dumps(cache))
-    return [{"date": d, "film": f, **cache.get(f, {})} for d, f in sorted(visits, reverse=True)]
+    info = visits_data()
+    return [{"date": d, "film": f, **cache.get(f, {}), **info.get(f"{d}|{f}", {})} for d, f in sorted(visits, reverse=True)]
 
 class Handler(BaseHTTPRequestHandler):
     def send(self, code, body=b"", ctype="text/plain"):
@@ -110,6 +126,12 @@ class Handler(BaseHTTPRequestHandler):
         page = {"/ticketpress": "index.html", "/ticketalbum": "album.html"}.get(self.path)
         if page:
             return self.send(200, (BASE / page).read_bytes(), "text/html; charset=utf-8")
+        if self.path == "/icon.png":
+            return self.send(200, ICON, "image/png")
+        if self.path == "/manifest.json":
+            return self.send(200, json.dumps(MANIFEST).encode(), "application/manifest+json")
+        if self.path == "/visits":
+            return self.send(200, json.dumps(visits_data()).encode(), "application/json")
         if self.path == "/stats":
             return self.send(200, json.dumps(stats()).encode(), "application/json")
         if self.path == "/tickets":
@@ -125,6 +147,21 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404)
 
     def do_POST(self):
+        if self.path == "/visit":
+            if self.headers.get("Content-Type") != "application/json":
+                return self.send(400)
+            try:
+                d = json.loads(self.rfile.read(min(int(self.headers["Content-Length"]), 5000)))
+                key = str(d["key"])[:120]
+                new = {k: str(d[k])[:500] for k in ("note", "cinema") if k in d}
+                if "rating" in d:
+                    new["rating"] = max(0, min(5, int(d["rating"])))
+            except (ValueError, KeyError, TypeError):
+                return self.send(400)
+            info = visits_data()
+            info.setdefault(key, {}).update(new)
+            (DATA / "visits.json").write_text(json.dumps(info))
+            return self.send(204)
         if self.path == "/runtime":
             if self.headers.get("Content-Type") != "application/json":
                 return self.send(400)
@@ -136,7 +173,7 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < minutes < 1000:
                 return self.send(400)
             cache = runtimes()
-            cache[film] = {"minutes": minutes, "match": "von Hand eingetragen"}
+            cache.setdefault(film, {}).update(minutes=minutes, match="von Hand eingetragen")
             RUNTIMES.write_text(json.dumps(cache))
             return self.send(204)
         if self.path == "/tmdb/key":
