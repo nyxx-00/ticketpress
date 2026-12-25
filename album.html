@@ -49,6 +49,9 @@ article p{margin:8px 0 3px}
 .preview{margin:4px 0;font-size:13px;opacity:.75;white-space:pre-line;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.preview:empty{display:none}
 figure{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}figure img{-webkit-touch-callout:none;-webkit-user-drag:none}
 figure input[type=checkbox]{display:none!important}figure label{pointer-events:none}#hint:not([hidden]){display:block;margin-top:10px;opacity:.7}
+.extra{margin-top:auto;display:grid;gap:8px;text-align:center}figure a{margin-top:0}.preview{text-align:left}
+.noinfo #grid img{aspect-ratio:650/1500;object-fit:cover;object-position:top}
+.noinfo #big img{aspect-ratio:650/1500;object-fit:cover;object-position:top;height:min(90vh,207vw);width:auto;max-height:none;max-width:none}
 @media screen and (max-width:600px){
 body{padding:12px}#grid{grid-template-columns:1fr;gap:10px}
 figure{display:grid;grid-template-columns:56px 1fr 1fr;gap:8px;padding:10px}
@@ -109,7 +112,7 @@ function extra(t){
   }});
   const show_note=()=>{text.textContent=v.note||'';open.textContent=T(v.note?'Notiz bearbeiten':'Notiz hinzufügen')};
   show_note();
-  box.append(stars,text,open);
+  box.append(text,stars,open);
   return box;
 }
 // Rangliste mit Balken: [Name, Wert]
@@ -161,6 +164,7 @@ $('print').onclick=async()=>{
   print();
 };
 load();
+try{document.body.classList.toggle('noinfo',localStorage.getItem('ticketinfo')==='off')}catch{}
 // Langes Druecken waehlt ein Ticket aus oder ab
 let timer, held=false, start;
 const stop=()=>clearTimeout(timer);
