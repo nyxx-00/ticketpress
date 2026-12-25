@@ -43,6 +43,10 @@ dialog{border:0;padding:0;background:transparent}dialog img{max-height:90vh;max-
 .extra summary{font-size:13px;padding:4px 10px}.extra input{width:100%;box-sizing:border-box;margin-top:6px}
 .months{display:flex;gap:4px;align-items:flex-end;margin:12px 0;text-align:center}.months div{flex:1;display:grid}.months i{background:var(--acc);border-radius:4px}
 article p{margin:8px 0 3px}
+#note{width:min(420px,88vw);padding:20px;border-radius:18px;background:var(--card);color:var(--fg);box-shadow:0 12px 40px #0006}
+#note h2{margin:0 0 12px}#note textarea{width:100%;box-sizing:border-box;font:inherit;padding:12px;border-radius:12px;border:1px solid #8886;background:Field;color:FieldText;resize:vertical}
+#note div{display:flex;gap:10px;margin-top:12px}
+.preview{margin:4px 0;font-size:13px;opacity:.75;white-space:pre-line;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.preview:empty{display:none}
 @media screen and (max-width:600px){
 body{padding:12px}#grid{grid-template-columns:1fr;gap:10px}
 figure{display:grid;grid-template-columns:56px 1fr 1fr;gap:8px;padding:10px}
@@ -69,13 +73,16 @@ h1::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right
 </nav>
 <p id="msg"></p>
 <section id="stats" hidden></section>
+<dialog id="note"><h2 id="notetitle"></h2>
+<textarea id="notetext" rows="8" maxlength="500" placeholder="Wie war’s? Mit wem warst du dort?"></textarea>
+<div><button id="notesave">Speichern</button><button onclick="this.closest('dialog').close()">Abbrechen</button></div></dialog>
 <dialog id="big"><img alt="Ticket"></dialog>
 <div id="grid"></div>
 <div id="sheet"></div>
 <script>
 // Sprache
 let LANG='de';try{LANG=localStorage.getItem('lang')||'de'}catch{}
-const EN={"Notiz & Kino":"Note & cinema","Notiz (z. B. mit wem)":"Note (e.g. who with)","Kino":"Cinema","Regie":"Directors","Schauspiel":"Actors","Kinos":"Cinemas","Bestbewertet":"Top rated", "Ticketalbum": "Ticket album", "Neues Ticket": "New ticket", "Auswertung": "Statistics", "Zum Album": "Back to album", "Auswahl drucken / als PDF": "Print selection / PDF", "Film, Datum oder Platz suchen": "Search film, date or seat", "Suchen": "Search", "Nach Jahr filtern": "Filter by year", "Sortieren": "Sort", "Neueste zuerst": "Newest first", "Älteste zuerst": "Oldest first", "Film A bis Z": "Film A to Z", "Noch keine Tickets. Erstelle eins und tippe auf „Ins Album“.": "No tickets yet. Create one and tap “Add to album”.", "Kein Ticket passt zur Suche.": "No ticket matches your search.", "Löschen": "Delete", "Alle Jahre": "All years", "Herunterladen": "Download", "Bitte zuerst Tickets ankreuzen.": "Select tickets first.", "Wird berechnet …": "Calculating …", "Noch keine vergangenen Kinobesuche.": "No past cinema visits yet.", "Filme und Laufzeiten": "Films and runtimes", "nicht gefunden": "not found", "von Hand eingetragen": "entered manually", "Min.": "min", "Platz": "Seat"};
+const EN={"Wie war’s? Mit wem warst du dort?":"How was it? Who did you go with?","Speichern":"Save","Abbrechen":"Cancel","Notiz hinzufügen":"Add note","Notiz bearbeiten":"Edit note", "Notiz & Kino":"Note & cinema","Notiz (z. B. mit wem)":"Note (e.g. who with)","Kino":"Cinema","Regie":"Directors","Schauspiel":"Actors","Kinos":"Cinemas","Bestbewertet":"Top rated", "Ticketalbum": "Ticket album", "Neues Ticket": "New ticket", "Auswertung": "Statistics", "Zum Album": "Back to album", "Auswahl drucken / als PDF": "Print selection / PDF", "Film, Datum oder Platz suchen": "Search film, date or seat", "Suchen": "Search", "Nach Jahr filtern": "Filter by year", "Sortieren": "Sort", "Neueste zuerst": "Newest first", "Älteste zuerst": "Oldest first", "Film A bis Z": "Film A to Z", "Noch keine Tickets. Erstelle eins und tippe auf „Ins Album“.": "No tickets yet. Create one and tap “Add to album”.", "Kein Ticket passt zur Suche.": "No ticket matches your search.", "Löschen": "Delete", "Alle Jahre": "All years", "Herunterladen": "Download", "Bitte zuerst Tickets ankreuzen.": "Select tickets first.", "Wird berechnet …": "Calculating …", "Noch keine vergangenen Kinobesuche.": "No past cinema visits yet.", "Filme und Laufzeiten": "Films and runtimes", "nicht gefunden": "not found", "von Hand eingetragen": "entered manually", "Min.": "min", "Platz": "Seat"};
 const T=s=>LANG==='en'&&EN[s]||s;
 document.documentElement.lang=LANG;
 const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
@@ -90,14 +97,18 @@ const el=(tag,props)=>Object.assign(document.createElement(tag),props);
 let items=[], info={};
 const save=(key,data)=>fetch('visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,...data})});
 function extra(t){
-  const key=t.date+'|'+t.film, v=info[key]||={}, box=el('div',{className:'extra'}), stars=el('div'), more=el('details');
+  const key=t.date+'|'+t.film, v=info[key]||={}, box=el('div',{className:'extra'}), stars=el('div'), text=el('p',{className:'preview'});
   const paint=()=>[...stars.children].forEach((b,i)=>b.textContent=i<(v.rating||0)?'★':'☆');
   for(let i=1;i<=5;i++)stars.append(el('button',{className:'star',ariaLabel:i+'/5',onclick:()=>{v.rating=v.rating===i?0:i;paint();save(key,{rating:v.rating})}}));
   paint();
-  more.append(el('summary',{textContent:T('Notiz & Kino')}));
-  for(const [k,label] of [['note','Notiz (z. B. mit wem)'],['cinema','Kino']])
-    more.append(el('input',{value:v[k]||'',placeholder:T(label),onchange:e=>{v[k]=e.target.value;save(key,{[k]:v[k]})}}));
-  box.append(stars,more);
+  const open=el('button',{onclick:()=>{
+    $('notetitle').textContent=t.film;$('notetext').value=v.note||'';
+    $('notesave').onclick=async()=>{v.note=$('notetext').value.trim();await save(key,{note:v.note});show_note();$('note').close()};
+    $('note').showModal();
+  }});
+  const show_note=()=>{text.textContent=v.note||'';open.textContent=T(v.note?'Notiz bearbeiten':'Notiz hinzufügen')};
+  show_note();
+  box.append(stars,text,open);
   return box;
 }
 // Rangliste mit Balken: [Name, Wert]
@@ -181,7 +192,7 @@ const text=el('span'),time=el('div');text.append(el('b',{textContent:v.film}),el
     $('stats').append(card);
   }
   const rated=visits.filter(v=>v.rating).sort((a,b)=>b.rating-a.rating);
-  for(const [title,rows] of [['Genres',topFive(visits.flatMap(v=>v.genres||[]))],['Regie',topFive(visits.flatMap(v=>v.directors||[]))],['Schauspiel',topFive(visits.flatMap(v=>v.actors||[]))],['Kinos',topFive(visits.map(v=>v.cinema))],['Bestbewertet',rated.slice(0,5).map(v=>[v.film,v.rating])]])
+  for(const [title,rows] of [['Genres',topFive(visits.flatMap(v=>v.genres||[]))],['Regie',topFive(visits.flatMap(v=>v.directors||[]))],['Schauspiel',topFive(visits.flatMap(v=>v.actors||[]))],['Bestbewertet',rated.slice(0,5).map(v=>[v.film,v.rating])]])
     if(rows.length)$('stats').append(ranking(T(title),rows));
   if(rated.length)$('stats').prepend(el('p',{textContent:`Ø ${(rated.reduce((s,v)=>s+v.rating,0)/rated.length).toFixed(1)} ★`}));
 }
