@@ -63,6 +63,7 @@ h1::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right
 <label class="w">Filmtitel<input id="title" value="Mein Film"></label>
 <label class="w">Titel-Logo (optional, ersetzt den Text)<input type="file" id="logo" accept="image/*"></label>
 <label class="w"><span><input type="checkbox" id="nologo" style="width:auto"> Filmlogo ausblenden</span></label>
+<label class="w">Logo nach oben/unten<input type="range" id="logoy" min="120" max="1120" step="1" value="243"></label>
 <label class="w">Poster<input type="file" id="poster" accept="image/*"></label>
 <button type="button" id="save">Poster speichern</button>
 <button type="button" id="del">Aus Bibliothek löschen</button>
@@ -89,7 +90,7 @@ h1::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right
 <script>
 // Sprache
 let LANG='de';try{LANG=localStorage.getItem('lang')||'de'}catch{}
-const EN={"Film bei TMDB suchen": "Search TMDB", "Titel eingeben, dann Enter": "Type a title, press Enter", "TMDB-API-Schlüssel": "TMDB API key", "Schlüssel oder Read Access Token": "API key or Read Access Token", "Schlüssel speichern": "Save key", "Filmbibliothek": "Film library", "Filmtitel": "Film title", "Titel-Logo (optional, ersetzt den Text)": "Title logo (optional, replaces the text)", "Filmlogo ausblenden": "Hide film logo", "Poster speichern": "Save poster", "Aus Bibliothek löschen": "Remove from library", "Bildausschnitt hoch/runter": "Move image up/down", "Studio-Logo unten (optional)": "Studio logo at bottom (optional)", "Datum": "Date", "Kino": "Cinema", "Saal": "Screen", "Reihe": "Row", "Platz": "Seat", "Plätze (mit Komma für mehrere Tickets)": "Seats (comma-separated for several tickets)", "QR-Code aus der Buchung (eine Datei, oder je Platz eine in Platzreihenfolge)": "QR code from your booking (one file, or one per seat in seat order)", "Drucken / als PDF": "Print / save as PDF", "Als PNG speichern": "Save as PNG", "Ins Album": "Add to album", "Album öffnen": "Open album", "Mein Film": "My Film", "Mein Kino": "My Cinema", "QR-Code fehlt": "QR code missing", "Bibliothek nicht erreichbar. Läuft server.py?": "Library not reachable. Is server.py running?", "Film wählen …": "Choose a film …", "Bitte zuerst Filmtitel eintragen und ein Poster hochladen.": "Enter a film title and upload a poster first.", "Film gespeichert.": "Film saved.", "Nicht gespeichert: nur JPG, PNG oder WebP bis 15 MB.": "Not saved: JPG, PNG or WebP up to 15 MB only.", "Film gelöscht.": "Film deleted.", "Löschen fehlgeschlagen.": "Delete failed.", "TMDB nicht erreichbar. Schlüssel und Internetverbindung prüfen.": "TMDB not reachable. Check key and internet connection.", "Film antippen.": "Pick a film.", "Keine Treffer.": "No results.", "Poster antippen.": "Pick a poster.", "Keine Poster vorhanden.": "No posters available.", "ohne Text": "no text", "Ein Schlüssel ist gespeichert.": "A key is saved.", "Noch kein Schlüssel gespeichert.": "No key saved yet.", "Der Schlüssel ist über TMDB_API_KEY festgelegt.": "The key is set via TMDB_API_KEY.", "TMDB hat den Schlüssel nicht angenommen.": "TMDB rejected the key.", "Im Album gespeichert.": "Added to album.", "Nicht gespeichert.": "Not saved."};
+const EN={"Logo nach oben/unten": "Move logo up/down", "Film bei TMDB suchen": "Search TMDB", "Titel eingeben, dann Enter": "Type a title, press Enter", "TMDB-API-Schlüssel": "TMDB API key", "Schlüssel oder Read Access Token": "API key or Read Access Token", "Schlüssel speichern": "Save key", "Filmbibliothek": "Film library", "Filmtitel": "Film title", "Titel-Logo (optional, ersetzt den Text)": "Title logo (optional, replaces the text)", "Filmlogo ausblenden": "Hide film logo", "Poster speichern": "Save poster", "Aus Bibliothek löschen": "Remove from library", "Bildausschnitt hoch/runter": "Move image up/down", "Studio-Logo unten (optional)": "Studio logo at bottom (optional)", "Datum": "Date", "Kino": "Cinema", "Saal": "Screen", "Reihe": "Row", "Platz": "Seat", "Plätze (mit Komma für mehrere Tickets)": "Seats (comma-separated for several tickets)", "QR-Code aus der Buchung (eine Datei, oder je Platz eine in Platzreihenfolge)": "QR code from your booking (one file, or one per seat in seat order)", "Drucken / als PDF": "Print / save as PDF", "Als PNG speichern": "Save as PNG", "Ins Album": "Add to album", "Album öffnen": "Open album", "Mein Film": "My Film", "Mein Kino": "My Cinema", "QR-Code fehlt": "QR code missing", "Bibliothek nicht erreichbar. Läuft server.py?": "Library not reachable. Is server.py running?", "Film wählen …": "Choose a film …", "Bitte zuerst Filmtitel eintragen und ein Poster hochladen.": "Enter a film title and upload a poster first.", "Film gespeichert.": "Film saved.", "Nicht gespeichert: nur JPG, PNG oder WebP bis 15 MB.": "Not saved: JPG, PNG or WebP up to 15 MB only.", "Film gelöscht.": "Film deleted.", "Löschen fehlgeschlagen.": "Delete failed.", "TMDB nicht erreichbar. Schlüssel und Internetverbindung prüfen.": "TMDB not reachable. Check key and internet connection.", "Film antippen.": "Pick a film.", "Keine Treffer.": "No results.", "Poster antippen.": "Pick a poster.", "Keine Poster vorhanden.": "No posters available.", "ohne Text": "no text", "Ein Schlüssel ist gespeichert.": "A key is saved.", "Noch kein Schlüssel gespeichert.": "No key saved yet.", "Der Schlüssel ist über TMDB_API_KEY festgelegt.": "The key is set via TMDB_API_KEY.", "TMDB hat den Schlüssel nicht angenommen.": "TMDB rejected the key.", "Im Album gespeichert.": "Added to album.", "Nicht gespeichert.": "Not saved."};
 const T=s=>LANG==='en'&&EN[s]||s;
 document.documentElement.lang=LANG;
 const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
@@ -130,8 +131,8 @@ function draw(seat,k=0){
   box(30,30,230,70,14);x.stroke();box(280,30,340,70,14);x.stroke();
   const d=$('date').value.split('-').reverse().join('.');
   text(d,145,77,33,210);text($('cinema').value,450,77,33,310);
-  if($('nologo').checked){}else if(img.logo)contain(img.logo,40,243,570,220);
-  else text($('title').value.toUpperCase(),W/2,358,80,590);
+  if($('nologo').checked){}else if(img.logo)contain(img.logo,40,+$('logoy').value,570,220);
+  else text($('title').value.toUpperCase(),W/2,+$('logoy').value+115,80,590);
   if(img.studio)contain(img.studio,125,1360,400,100);
   x.setLineDash([18,12]);x.beginPath();x.moveTo(30,1500);x.lineTo(620,1500);x.stroke();x.setLineDash([]);
   x.fillStyle='#fff';box(45,1550,560,300,30);x.fill();
@@ -268,7 +269,7 @@ $('savekey').onclick=async()=>{
 keystate();
 
 // Texteingaben merken
-const KEEP=['title','cinema','date','hall','row','seats'];
+const KEEP=['title','cinema','date','hall','row','seats','logoy'];
 $('date').value=new Date().toLocaleDateString('sv');
 try{const s=JSON.parse(localStorage.getItem('ticket'))||{};for(const k of KEEP)if(s[k])$(k).value=s[k]}catch{}
 $('f').oninput=()=>{
