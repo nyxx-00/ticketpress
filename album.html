@@ -208,7 +208,7 @@ const text=el('span'),time=el('div');text.append(el('b',{textContent:v.film}),el
     $('stats').append(card);
   }
   const rated=visits.filter(v=>v.rating).sort((a,b)=>b.rating-a.rating);
-  for(const [title,rows] of [['Genres',topFive(visits.flatMap(v=>v.genres||[]))],['Regie',topFive(visits.flatMap(v=>v.directors||[]))],['Schauspiel',topFive(visits.flatMap(v=>v.actors||[]))],['Bestbewertet',rated.slice(0,5).map(v=>[v.film,v.rating])]])
+  for(const [title,rows] of [['Genres',topFive(visits.flatMap(v=>v.genres||[]))],['Bestbewertet',rated.slice(0,5).map(v=>[v.film,v.rating])]])
     if(rows.length)$('stats').append(ranking(T(title),rows));
   if(rated.length)$('stats').prepend(el('p',{textContent:`Ø ${(rated.reduce((s,v)=>s+v.rating,0)/rated.length).toFixed(1)} ★`}));
 }
