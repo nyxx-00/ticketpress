@@ -12,7 +12,6 @@ Design your own printable movie tickets and collect them in an album. The user i
 ```sh
 git clone https://github.com/nyxx-00/ticketpress.git
 cd ticketpress
-cp .env.example .env   # optional: add your TMDB API key
 docker compose up -d --build
 ```
 Open `http://SERVER-IP/ticketpress` or `/ticketalbum`.
