@@ -114,6 +114,8 @@ h1::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right
 <label class="w">QR-Code aus der Buchung (eine Datei, oder je Platz eine in Platzreihenfolge)<input type="file" id="qr" accept="image/*" multiple></label>
 <label>Datum<input type="date" id="date"></label>
 <label>Kino<input id="cinema" value="Mein Kino"></label>
+<label class="w" id="prevwrap" hidden>Bisherige Kinos<select id="prev"></select></label>
+<label class="w">Fassung<select id="version"><option value="">Normal</option><option>IMAX</option><option>70mm</option><option>IMAX 70mm</option><option>Dolby Cinema</option><option>3D</option><option>4DX</option></select></label>
 <label>Saal<input id="hall" value="04"></label>
 <label>Reihe<input id="row" value="05"></label>
 <label class="w">Plätze (mit Komma für mehrere Tickets)<input id="seats" value="06, 07"></label>
@@ -178,7 +180,12 @@ function draw(seat,k=0){
   text(d,145,77,33,210);text($('cinema').value,450,77,33,310);
   if(QUICK||$('nologo').checked){}else if(img.logo)contain(img.logo,40,+$('logoy').value,570,220);
   else text($('title').value.toUpperCase(),W/2,+$('logoy').value+115,80,590);
-  if(img.studio)contain(img.studio,125,1360,400,100);
+  const ver=$('version').value;
+  if(img.studio)contain(img.studio,ver?40:125,1360,ver?300:400,100);
+  if(ver){
+    x.font=`700 33px ${FONT}`;const w=Math.min(260,Math.max(130,x.measureText(ver).width+50));
+    x.strokeStyle=TH.fg;x.lineWidth=3;box(620-w,1405,w,70,14);x.stroke();text(ver,620-w/2,1452,33,w-24);
+  }
   x.setLineDash([18,12]);x.beginPath();x.moveTo(30,1500);x.lineTo(620,1500);x.stroke();x.setLineDash([]);
   if(TH.frame){box(14,14,W-28,H-28,10);x.stroke()}
   x.fillStyle=TH.paper;box(45,1550,560,300,30);x.fill();
@@ -326,7 +333,7 @@ $('savekey').onclick=async()=>{
 keystate();
 
 // Texteingaben merken
-const KEEP=['title','cinema','date','hall','row','seats','logoy'];
+const KEEP=['title','cinema','date','hall','row','seats','logoy','version'];
 $('date').value=new Date().toLocaleDateString('sv');
 try{const s=JSON.parse(localStorage.getItem('ticket'))||{};for(const k of KEEP)if(s[k])$(k).value=s[k]}catch{}
 $('f').oninput=()=>{
@@ -376,6 +383,29 @@ for(const t of document.querySelectorAll('[data-tab]'))t.onclick=()=>{
   $('acc').value='';
 };
 if(location.pathname==='/ticketsettings')me();
+}
+</script>
+<script>
+// Bisherige Kinos merken: aus dem Album und aus diesem Browser
+{
+Object.assign(EN,{"Bisherige Kinos":"Previous cinemas","Fassung":"Version","Kino wählen …":"Choose a cinema …"});
+for(const id of ['prev','version']){const t=$(id).closest('label').firstChild;t.nodeValue=T(t.nodeValue.trim())}
+const local=()=>{try{return JSON.parse(localStorage.getItem('cinemas'))||[]}catch{return []}};
+let fromAlbum=[];
+function fill(){
+  const list=[...new Set([...local(),...fromAlbum])].sort((a,b)=>a.localeCompare(b));
+  $('prev').replaceChildren(new Option(T('Kino wählen …'),''),...list.map(c=>new Option(c,c)));
+  $('prevwrap').hidden=!list.length;
+}
+$('prev').onchange=()=>{if($('prev').value){$('cinema').value=$('prev').value;$('f').oninput()}};
+for(const id of ['album','png','print'])$(id).addEventListener('click',()=>{
+  const c=$('cinema').value.trim();
+  if(!c||c===T('Mein Kino'))return;
+  try{localStorage.setItem('cinemas',JSON.stringify([...new Set([c,...local()])].slice(0,20)))}catch{}
+  fill();
+});
+fill();
+fetch('visits').then(r=>r.json()).then(v=>{fromAlbum=Object.values(v).map(x=>x.cinema).filter(Boolean);fill()}).catch(()=>{});
 }
 </script>
 </body>
