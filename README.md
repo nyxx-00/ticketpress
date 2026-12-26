@@ -1,6 +1,6 @@
 # Ticketpress
 
-Design your own printable movie tickets and collect them in an album. The user interface is in German and English.
+Design your own printable movie tickets and collect them in an album. The user interface is available in German and English.
 
 ## Features
 - Ticket designer (55 × 160 mm) with poster, title logo, seat and your own QR code
@@ -17,13 +17,13 @@ docker compose up -d --build
 ```
 Open `http://SERVER-IP/ticketpress` or `/ticketalbum`.
 
-Without `TMDB_API_KEY` you can enter the key on the website. All data is stored in `./data`.
+Without `TMDB_API_KEY` the administrator can enter the key on the website. All data is stored in `./data`.
 
 ## Without Docker
 On Debian or Ubuntu, run `sh install.sh` as root.
 
 ## Security
-There is **no login**. Run it only in your home network or behind a VPN. Never expose it to the internet.
+On first start you create an administrator. Each user has separate data. Run it only in your home network or behind a VPN. For HTTPS use a reverse proxy.
 
 Self-made tickets do not replace a valid admission ticket.
 
