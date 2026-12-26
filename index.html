@@ -41,7 +41,9 @@ details{border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 @media screen and (max-width:600px){main{padding:12px}aside{flex-basis:200px}}
 a[href=ticketalbum]{padding:10px 14px;border-radius:12px;background:var(--acc);color:var(--on);font-weight:600;text-align:center;text-decoration:none;box-shadow:0 2px 6px #0003}
 [hidden]{display:none!important}
-#admin{display:grid;gap:14px}#userlist{display:flex;flex-wrap:wrap;gap:8px}#userlist button{width:auto}#settings{flex:0 1 420px;margin:auto;display:grid;gap:14px;background:var(--panel);padding:22px;border-radius:20px}
+.pane{display:grid;gap:14px;align-content:start}.pane h2{margin:6px 0 0;font-size:18px}
+.tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:14px}
+.tabs button{flex:1;background:transparent;color:var(--fg);box-shadow:none}.tabs button.on{background:var(--acc);color:var(--on)}#userlist{display:flex;flex-wrap:wrap;gap:8px}#userlist button{width:auto}#settings{flex:0 1 420px;margin:auto;display:grid;gap:14px;background:var(--panel);padding:22px;border-radius:20px}
 a[href=ticketsettings],a[href=ticketpress]{padding:10px 14px;border-radius:12px;border:1px solid var(--acc);color:var(--acc);font-weight:600;text-align:center;text-decoration:none}
 .switch{grid-template-columns:1fr auto;align-items:center}
 .switch input{appearance:none;width:48px;height:28px;padding:0;border-radius:14px;background:var(--line);position:relative;cursor:pointer}
@@ -66,23 +68,30 @@ h1::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right
 <main>
 <section id="settings" hidden>
 <h1>Einstellungen</h1>
+<nav class="tabs"><button type="button" data-tab="general" class="on">Allgemein</button><button type="button" data-tab="account">Konto</button><button type="button" data-tab="admin" id="tab-admin" hidden>Admin</button></nav>
+<div class="pane" id="p-general">
 <label>Sprache<select id="s-lang"><option value="de">Deutsch</option><option value="en">English</option></select></label>
 <label>Modus<select id="s-mode"><option value="design">Design</option><option value="quick">Quick</option></select></label>
 <label>Design-Vorlage<select id="s-theme"><option value="classic">Klassisch</option><option value="retro">Retro</option><option value="minimal">Minimalistisch</option></select></label>
-<details><summary>TMDB-API-Schlüssel</summary>
-<label>Schlüssel oder Read Access Token<input type="password" id="key" autocomplete="off"></label>
-<button type="button" id="savekey">Schlüssel speichern</button>
-<p id="keystate"></p></details>
 <label class="switch"><span>Ticketinfo im Album</span><input type="checkbox" role="switch" id="s-info"></label>
-<h2>Konto</h2><p id="who"></p>
+</div>
+<div class="pane" id="p-account" hidden>
+<p id="who"></p>
 <label>Altes Passwort<input type="password" id="pw-old" autocomplete="current-password"></label>
 <label>Neues Passwort (mind. 8 Zeichen)<input type="password" id="pw-new" autocomplete="new-password"></label>
 <button type="button" id="pw-save">Passwort ändern</button>
-<div id="admin" hidden><h2>Benutzer</h2><div id="userlist"></div>
+<button type="button" id="logout">Abmelden</button>
+</div>
+<div class="pane" id="p-admin" hidden>
+<h2>TMDB-API-Schlüssel</h2>
+<label>Schlüssel oder Read Access Token<input type="password" id="key" autocomplete="off"></label>
+<button type="button" id="savekey">Schlüssel speichern</button>
+<p id="keystate"></p>
+<h2>Benutzer</h2><div id="userlist"></div>
 <label>Neuer Benutzername<input id="u-name" autocapitalize="none" autocomplete="off"></label>
 <label>Passwort<input type="password" id="u-pw" autocomplete="new-password"></label>
-<button type="button" id="u-add">Benutzer anlegen</button></div>
-<button type="button" id="logout">Abmelden</button>
+<button type="button" id="u-add">Benutzer anlegen</button>
+</div>
 <output id="acc"></output>
 <button type="button" id="back">← Zurück</button>
 </section>
@@ -345,14 +354,14 @@ if(location.pathname==='/ticketsettings'){$('settings').hidden=false;$('f').hidd
 <script>
 // Konto und Benutzer (nur Einstellungsseite)
 {
-Object.assign(EN,{"Konto":"Account","Altes Passwort":"Old password","Neues Passwort (mind. 8 Zeichen)":"New password (min. 8 characters)","Passwort ändern":"Change password","Benutzer":"Users","Neuer Benutzername":"New username","Passwort":"Password","Benutzer anlegen":"Add user","Abmelden":"Log out"});
+Object.assign(EN,{"Allgemein":"General","Konto":"Account","Altes Passwort":"Old password","Neues Passwort (mind. 8 Zeichen)":"New password (min. 8 characters)","Passwort ändern":"Change password","Benutzer":"Users","Neuer Benutzername":"New username","Passwort":"Password","Benutzer anlegen":"Add user","Abmelden":"Log out"});
 const walk=document.createTreeWalker(document.getElementById('settings'),NodeFilter.SHOW_TEXT);
 for(let n;n=walk.nextNode();){const k=n.nodeValue.trim();if(k&&T(k)!==k)n.nodeValue=n.nodeValue.replace(k,T(k))}
 const post=(url,data)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data||{})});
 const say=ok=>$('acc').value=ok?(LANG==='en'?'Saved.':'Gespeichert.'):(LANG==='en'?'Failed. Check your input.':'Fehlgeschlagen. Eingaben prüfen.');
 async function me(){
   const m=await (await fetch('api/me')).json();
-  $('who').textContent=m.name;$('admin').hidden=!m.admin;$('key').closest('details').hidden=!m.admin;
+  $('who').textContent=m.name;$('tab-admin').hidden=!m.admin;
   $('userlist').replaceChildren(...m.users.filter(u=>u!==m.name).map(u=>{
     const b=document.createElement('button');b.type='button';b.textContent=u+' ✕';
     b.onclick=async()=>{if(confirm(LANG==='en'?`Delete ${u} and all their tickets?`:`${u} und alle Tickets löschen?`)){say((await post('api/users/delete',{name:u})).ok);me()}};
@@ -362,6 +371,10 @@ async function me(){
 $('pw-save').onclick=async()=>{const r=await post('api/password',{old:$('pw-old').value,new:$('pw-new').value});say(r.ok);if(r.ok)$('pw-old').value=$('pw-new').value=''};
 $('u-add').onclick=async()=>{const r=await post('api/users',{name:$('u-name').value.trim().toLowerCase(),password:$('u-pw').value});say(r.ok);if(r.ok){$('u-name').value=$('u-pw').value='';me()}};
 $('logout').onclick=async()=>{await post('api/logout');location.href='login'};
+for(const t of document.querySelectorAll('[data-tab]'))t.onclick=()=>{
+  for(const o of document.querySelectorAll('[data-tab]')){o.classList.toggle('on',o===t);$('p-'+o.dataset.tab).hidden=o!==t}
+  $('acc').value='';
+};
 if(location.pathname==='/ticketsettings')me();
 }
 </script>
