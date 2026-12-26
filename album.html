@@ -187,7 +187,15 @@ const dur=m=>`${Math.floor(m/60)} h ${m%60} min`;
 const sum=list=>list.reduce((s,v)=>s+(v.minutes||0),0);
 async function stats(){
   $('stats').replaceChildren(el('p',{textContent:T('Wird berechnet …')}));
-  const visits=await (await fetch('stats')).json();
+  let visits;
+  try{
+    const r=await fetch('stats',{signal:AbortSignal.timeout(60000)});
+    if(r.status===401){location.href='login';return}
+    visits=await r.json();
+  }catch(e){
+    $('stats').replaceChildren(el('p',{textContent:(LANG==='en'?'Statistics could not be loaded: ':'Auswertung konnte nicht geladen werden: ')+e.message}));
+    return;
+  }
   const years=Map.groupBy?Map.groupBy(visits,v=>v.date.slice(0,4)):visits.reduce((m,v)=>m.set(v.date.slice(0,4),[...(m.get(v.date.slice(0,4))||[]),v]),new Map());
   const max=Math.max(1,...[...years.values()].map(sum));
   $('stats').replaceChildren(el('h2',{textContent:visits.length?LANG==='en'?`${dur(sum(visits))} at the cinema in total`:`Insgesamt ${dur(sum(visits))} im Kino`:T('Noch keine vergangenen Kinobesuche.')}));
@@ -220,7 +228,7 @@ $('toggle').onclick=()=>{
   const on=$('stats').hidden;
   $('stats').hidden=!on;$('grid').hidden=on;document.querySelector('nav').hidden=on;$('print').hidden=on;$('msg').hidden=on;$('hint').hidden=on;
   $('toggle').textContent=on?T('Zum Album'):T('Auswertung');
-  if(on)stats();
+  if(on)stats().catch(e=>$('stats').replaceChildren(el('p',{textContent:(LANG==='en'?'Error: ':'Fehler: ')+e.message})));
 };
 </script>
 </body>

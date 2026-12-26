@@ -47,12 +47,14 @@ def runtimes():
     return json.loads(udir("runtimes.json").read_text()) if udir("runtimes.json").is_file() else {}
 
 def stats():
-    cache, visits = runtimes(), set()
+    cache, visits, started = runtimes(), set(), time.time()
     for p in udir("tickets").glob("*.png"):
         m = re.match(r"(\d{4}-\d\d-\d\d) Platz \S+ (.+)\.png$", p.name)
         if m and m[1] <= date.today().isoformat():
             visits.add((m[1], m[2]))  # mehrere Plaetze = ein Besuch
     for film in {f for _, f in visits if "genres" not in cache.get(f, {})}:
+        if time.time() - started > 20:
+            break  # der Rest folgt beim naechsten Aufruf
         try:
             hits = json.loads(tmdb("/search/movie", query=film, language="de-DE"))["results"]
             if not hits:
@@ -67,8 +69,10 @@ def stats():
                            "actors": [c["name"] for c in credits.get("cast", [])[:5]]}
             if old.get("match") == "von Hand eingetragen":
                 cache[film].update(old)
-        except OSError:
-            pass
+        except Exception as e:  # ein Film darf die Auswertung nicht abbrechen
+            print(f"Auswertung: {film}: {e!r}", flush=True)
+            if isinstance(e, OSError):
+                break  # TMDB nicht erreichbar
     udir("runtimes.json").write_text(json.dumps(cache))
     info = visits_data()
     return [{"date": d, "film": f, **cache.get(f, {}), **info.get(f"{d}|{f}", {})} for d, f in sorted(visits, reverse=True)]
